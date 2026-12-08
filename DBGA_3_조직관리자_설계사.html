@@ -1,0 +1,1964 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DBGA 조직 관리자 · 설계사</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>:root{
+  --pri:#0E8C7B; --pri-d:#0A6F61; --pri-l:#E6F4F1; --pri-ll:#F2FAF8;
+  --acc:#F08A24; --acc-l:#FFF3E6;
+  --bg:#F4F6F8; --card:#fff; --line:#E3E8EC; --line2:#EEF1F4;
+  --tx:#1D2730; --tx2:#55626E; --tx3:#8A96A1;
+  --red:#D9433B; --red-l:#FDECEB; --blue:#2F6FDB; --blue-l:#EAF1FD;
+  --pur:#7B55C7; --pur-l:#F1ECFB; --grn:#1E9E5A; --grn-l:#E7F6EE;
+  --org:#D9771E; --org-l:#FDF1E4; --gry:#6B7680; --gry-l:#EEF1F3;
+  --r:10px; --sh:0 1px 2px rgba(16,30,40,.06),0 2px 8px rgba(16,30,40,.04);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Pretendard","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  font-size:13.5px;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--pri);text-decoration:none;cursor:pointer}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+
+/* ---------- shell ---------- */
+.hd{position:fixed;inset:0 0 auto 0;height:58px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 18px;z-index:40}
+.logo{font-weight:800;letter-spacing:.2px;font-size:17px;color:#1C2B36;display:flex;align-items:center;gap:0;cursor:pointer;user-select:none}
+.logo b{color:var(--pri)} .logo i{font-style:normal;color:var(--acc)}
+.badge-dbga{border:1.5px solid var(--acc);color:var(--acc);font-weight:800;font-size:11px;border-radius:999px;padding:2px 10px;margin-left:8px}
+.pill{background:var(--pri-l);color:var(--pri-d);font-weight:700;font-size:12px;border-radius:999px;padding:5px 12px;white-space:nowrap}
+.pill.co{background:#fff;border:1.5px solid var(--pri);display:flex;gap:6px;align-items:center}
+.hd .sp{flex:1}
+.hbtn{position:relative;border:0;background:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--tx2)}
+.hbtn:hover{background:var(--line2)}
+.hbtn .dot{position:absolute;top:3px;right:2px;background:var(--acc);color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;padding:0 4px}
+.um{display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 8px;border-radius:10px;position:relative}
+.um:hover{background:var(--line2)}
+.av{width:32px;height:32px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.um .nm{font-weight:700;font-size:13px;line-height:1.1}.um .rl{font-size:11px;color:var(--tx3)}
+.drop{position:absolute;top:calc(100% + 6px);right:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(16,30,40,.14);min-width:180px;padding:6px;z-index:60}
+.drop a,.drop button{display:flex;width:100%;gap:8px;align-items:center;padding:9px 10px;border-radius:8px;color:var(--tx);background:none;border:0;cursor:pointer;text-align:left}
+.drop a:hover,.drop button:hover{background:var(--line2)}
+.drop hr{border:0;border-top:1px solid var(--line2);margin:4px 0}
+.noti{width:360px;max-height:480px;overflow:auto;padding:0}
+.noti .nh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line2);font-weight:700}
+.noti .ni{display:block;padding:11px 14px;border-bottom:1px solid var(--line2);cursor:pointer;color:var(--tx)}
+.noti .ni:hover{background:var(--pri-ll)} .noti .ni.new{background:#FFFBF5}
+.noti .ni .t{font-weight:600;font-size:13px}.noti .ni .s{font-size:12px;color:var(--tx3);margin-top:2px}
+.sb{position:fixed;top:58px;bottom:0;left:0;width:216px;background:#fff;border-right:1px solid var(--line);padding:14px 10px;overflow:auto;z-index:30;display:flex;flex-direction:column}
+.sb .g{margin-bottom:4px}
+.sb .gh{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:9px;font-weight:700;color:var(--tx);cursor:pointer;font-size:13.5px}
+.sb .gh:hover{background:var(--line2)}
+.sb .gh.on{background:var(--pri-l);color:var(--pri-d)}
+.sb .it{display:block;padding:6px 12px 6px 37px;color:var(--tx2);font-size:12.8px;border-radius:8px;cursor:pointer;position:relative}
+.sb .it:before{content:"·";position:absolute;left:27px;color:var(--tx3)}
+.sb .it:hover{background:var(--line2)} .sb .it.on{color:var(--pri-d);font-weight:700}
+.sb .it .star{color:var(--acc);font-weight:800;margin-left:2px}
+.sb .help{margin-top:auto;padding:10px 12px;color:var(--tx3);font-size:12.5px;display:flex;gap:8px;align-items:center}
+.main{margin-left:216px;padding:78px 28px 40px;min-height:100vh}
+.crumb{font-size:12px;color:var(--tx3);margin-bottom:6px}
+.crumb span+span:before{content:"›";margin:0 6px;color:#B7C0C8}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.ph h1{font-size:22px;margin:0 0 4px;font-weight:800;letter-spacing:-.3px}
+.ph .sub{color:var(--tx2);font-size:13px}
+.ph .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+/* ---------- basic ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.card.p{padding:18px 20px}
+.card h3{margin:0 0 12px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h3 .r{margin-left:auto;display:flex;gap:6px}
+.sec+.sec{margin-top:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;justify-content:center;height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;white-space:nowrap;color:var(--tx);font-size:13px}
+.btn:hover{background:var(--line2)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri-d)}
+.btn.out{border-color:var(--pri);color:var(--pri-d)}.btn.out:hover{background:var(--pri-ll)}
+.btn.dan{border-color:#F2C3C0;color:var(--red)}.btn.dan:hover{background:var(--red-l)}
+.btn.dan.f{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
+.btn.xs{height:24px;padding:0 8px;font-size:11.5px;border-radius:6px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap;background:var(--gry-l);color:var(--gry)}
+.chip.g{background:var(--grn-l);color:var(--grn)}.chip.o{background:var(--org-l);color:var(--org)}
+.chip.r{background:var(--red-l);color:var(--red)}.chip.b{background:var(--blue-l);color:var(--blue)}
+.chip.p{background:var(--pur-l);color:var(--pur)}.chip.t{background:var(--pri-l);color:var(--pri-d)}
+.chip.ln{background:#fff;border:1px solid var(--line);color:var(--tx2)}
+.mut{color:var(--tx3)} .tx2{color:var(--tx2)} .b{font-weight:700} .r{text-align:right} .c{text-align:center}
+.red{color:var(--red)} .grn{color:var(--grn)} .pri{color:var(--pri-d)}
+.row{display:flex;gap:10px;align-items:center}.row.w{flex-wrap:wrap}.row.sb2{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}
+.note{background:var(--pri-ll);border:1px solid #D3ECE7;color:var(--pri-d);border-radius:9px;padding:10px 12px;font-size:12.5px}
+.note.o{background:var(--acc-l);border-color:#F8DDBE;color:#9A5410}
+.note.r{background:var(--red-l);border-color:#F5CBC8;color:#A8312A}
+.note.g{background:#F6F7F9;border-color:var(--line);color:var(--tx2)}
+.empty{padding:40px 10px;text-align:center;color:var(--tx3)}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:9px 12px;font-size:13px}
+.kv>div:nth-child(odd){color:var(--tx3)}
+.kv.c2{grid-template-columns:110px 1fr 110px 1fr}
+.flow{display:flex;gap:10px;align-items:stretch}
+.flow .st{flex:1;display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.flow .st .n{width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.flow .st b{display:block;font-size:13px}.flow .st span{font-size:11.5px;color:var(--tx3)}
+.flow .ar{align-self:center;color:#B7C0C8}
+
+/* ---------- forms ---------- */
+.fi{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.fi>label{font-size:12.5px;font-weight:700;color:var(--tx2)}
+.fi>label .q{color:var(--red);margin-left:2px}
+.fi .hint{font-size:11.5px;color:var(--tx3)}
+.inp,select.inp,textarea.inp{height:38px;border:1px solid #D6DDE3;border-radius:8px;padding:0 11px;background:#fff;outline:none;width:100%;min-width:0}
+textarea.inp{height:auto;min-height:80px;padding:9px 11px;resize:vertical}
+.inp:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(14,140,123,.12)}
+.inp.err{border-color:var(--red);box-shadow:0 0 0 3px rgba(217,67,59,.1)}
+.inp:disabled,.inp[readonly]{background:#F5F7F9;color:var(--tx2)}
+.inp.sm{height:32px;font-size:12.5px}
+.ig{display:flex;gap:6px}.ig .inp{flex:1}
+.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer;user-select:none;margin-right:14px;font-size:13px}
+.chk input{accent-color:var(--pri);width:15px;height:15px;margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--tx2);font-size:12.5px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--pri);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.tg{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;background:#fff;user-select:none;color:var(--tx2)}
+.tg.on{background:var(--pri-l);border-color:var(--pri);color:var(--pri-d);font-weight:700}
+.tg.x:after{content:" ×";color:var(--tx3)}
+.sw{position:relative;width:38px;height:22px;border-radius:11px;background:#CBD3DA;border:0;cursor:pointer;flex:none;transition:.15s}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--pri)}.sw.on:after{left:19px}
+.fsec{border-top:1px solid var(--line2);padding-top:16px;margin-top:6px}
+.fsec h4{margin:0 0 12px;font-size:14px;display:flex;gap:8px;align-items:center}
+.fsec h4 .n{background:var(--pri);color:#fff;border-radius:6px;font-size:11px;padding:2px 7px}
+
+/* ---------- list ---------- */
+.cards{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.cards .sc{flex:1;min-width:120px;max-width:240px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 16px;cursor:pointer;box-shadow:var(--sh);transition:.12s}
+.cards .sc:hover{border-color:var(--pri)}
+.cards .sc .l{font-size:12.5px;color:var(--tx2);font-weight:600}
+.cards .sc .v{font-size:24px;font-weight:800;margin-top:2px;letter-spacing:-.5px}
+.cards .sc.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.cards .sc.on .l{color:#D6F0EB}
+.fr{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.fr .fsel{height:34px;border:1px solid #D6DDE3;border-radius:8px;padding:0 28px 0 10px;background:#fff;font-size:12.5px;cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238A96A1' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.fr .fsel.on{border-color:var(--pri);color:var(--pri-d);font-weight:700}
+.srch{display:flex;align-items:center;gap:6px;height:34px;border:1px solid #D6DDE3;border-radius:8px;padding:0 10px;background:#fff;min-width:240px;flex:1;max-width:340px}
+.srch input{border:0;outline:0;flex:1;font-size:12.5px;min-width:0;background:none}
+.srch:focus-within{border-color:var(--pri)}
+.fr .tools{margin-left:auto;display:flex;gap:6px}
+.tbl-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:auto;box-shadow:var(--sh)}
+table.tb{width:100%;border-collapse:collapse;font-size:13px}
+.tb th{background:#F7F9FA;color:var(--tx2);font-weight:700;font-size:12.3px;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;user-select:none}
+.tb th.s{cursor:pointer}.tb th.s:hover{color:var(--pri-d)}
+.tb th .so{color:var(--pri);margin-left:3px;font-size:10px}
+.tb td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tb tr:last-child td{border-bottom:0}
+.tb tbody tr.ck{cursor:pointer}.tb tbody tr.ck:hover td{background:var(--pri-ll)}
+.tb tbody tr.sel td{background:#F0F8F6}
+.tb td.c,.tb th.c{text-align:center}.tb td.r,.tb th.r{text-align:right}
+.tb .cb{width:36px;text-align:center}
+.tb .cb input{accent-color:var(--pri);width:15px;height:15px;cursor:pointer}
+.tb.mini th,.tb.mini td{padding:8px 10px;font-size:12.5px}
+.pg{display:flex;align-items:center;gap:10px;margin-top:12px}
+.pg .info{display:flex;align-items:center;gap:8px;color:var(--tx2);font-size:12.5px}
+.pg .info select{height:30px;border:1px solid var(--line);border-radius:7px;padding:0 6px;background:#fff;font-size:12px}
+.pg .nums{margin-left:auto;display:flex;gap:4px}
+.pg .nums button{min-width:30px;height:30px;border:0;background:none;border-radius:7px;cursor:pointer;color:var(--tx2);font-weight:600}
+.pg .nums button:hover{background:var(--line2)}
+.pg .nums button.on{background:var(--pri);color:#fff}
+.pg .nums button:disabled{opacity:.3;cursor:default}
+.bulk{display:flex;gap:8px;align-items:center;background:var(--pri-ll);border:1px solid #CFE9E3;border-radius:9px;padding:8px 12px;margin-bottom:10px;font-size:12.5px}
+.bulk b{color:var(--pri-d)}
+
+/* ---------- date range chip ---------- */
+.dp-wrap{position:relative}
+.dchip{display:inline-flex;gap:6px;align-items:center;height:34px;border:1px solid #D6DDE3;border-radius:8px;padding:0 11px;background:#fff;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.dchip.on{border-color:var(--pri);color:var(--pri-d);font-weight:700}
+.dchip .x{color:var(--tx3);margin-left:2px;padding:0 2px}
+.dp{position:absolute;top:40px;left:0;z-index:50;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(16,30,40,.16);padding:14px;width:300px}
+.dp .q{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.dp .q button{border:1px solid var(--line);background:#fff;border-radius:7px;font-size:11.5px;padding:4px 8px;cursor:pointer}
+.dp .q button:hover{border-color:var(--pri);color:var(--pri-d)}
+.dp .mh{display:flex;align-items:center;justify-content:space-between;font-weight:800;margin-bottom:6px}
+.dp .mh button{border:0;background:none;cursor:pointer;width:28px;height:28px;border-radius:6px;font-size:15px}
+.dp .mh button:hover{background:var(--line2)}
+.dp .gd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp .gd .w{font-size:11px;color:var(--tx3);padding:4px 0}
+.dp .gd .w:first-child{color:var(--red)}
+.dp .gd button{border:0;background:none;height:32px;border-radius:7px;cursor:pointer;font-size:12.5px}
+.dp .gd button:hover:not(:disabled){background:var(--line2)}
+.dp .gd button:disabled{color:#CDD3D8;cursor:not-allowed}
+.dp .gd button.in{background:var(--pri-l);border-radius:0}
+.dp .gd button.a,.dp .gd button.bb{background:var(--pri);color:#fff;font-weight:700}
+.dp .gd button.td{box-shadow:inset 0 0 0 1px var(--pri)}
+.dp .ft{display:flex;align-items:center;justify-content:space-between;margin-top:10px;border-top:1px solid var(--line2);padding-top:10px;font-size:11.5px;color:var(--tx2)}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;font-weight:700;color:var(--tx3);border-bottom:2px solid transparent;margin-bottom:-1px;font-size:13px}
+.tabs button.on{color:var(--pri-d);border-bottom-color:var(--pri)}
+.tabs button .cnt{font-size:11px;background:var(--line2);border-radius:8px;padding:1px 6px;margin-left:4px;color:var(--tx2)}
+
+/* ---------- modal / toast ---------- */
+.mbg{position:fixed;inset:0;background:rgba(18,28,36,.42);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px}
+.md{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:520px;max-width:100%;max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.md.sm{width:420px}.md.lg{width:760px}.md.xl{width:1000px}
+.md .mh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line2)}
+.md .mh h2{margin:0;font-size:16px;font-weight:800;flex:1}
+.md .mh .id{font-size:11px;color:var(--tx3);font-weight:600}
+.md .mb{padding:18px 20px;overflow:auto}
+.md .mf{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line2)}
+.md .mf .l{margin-right:auto}
+.toasts{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#1F2A33;color:#fff;border-radius:10px;padding:11px 16px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;gap:12px;align-items:center;font-size:13px;animation:tin .18s ease-out;max-width:640px}
+.toast.err{background:#B5332C}
+.toast a{color:#7FE3D2;font-weight:700;white-space:nowrap}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+
+/* ---------- login ---------- */
+.lgn{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#EAF5F2 0%,#F6F8FA 50%,#FFF4E8 100%);padding:24px}
+.lgn .box{width:420px;background:#fff;border-radius:18px;box-shadow:0 16px 48px rgba(16,40,50,.12);padding:34px 34px 28px}
+.lgn .top{display:flex;align-items:center;gap:6px;margin-bottom:22px}
+.lgn h1{font-size:21px;margin:0 0 4px;font-weight:800}
+.lgn .d{color:var(--tx2);font-size:13px;margin-bottom:22px}
+.lgn .btn.pri{width:100%;height:44px;font-size:14.5px;border-radius:10px}
+.lgn .ft{margin-top:18px;font-size:12px;color:var(--tx3);text-align:center}
+.lgn .phone{background:#F6F8FA;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.lgn .phone b{font-size:15px;letter-spacing:.5px}
+.lgn .tm{color:var(--red);font-weight:700;font-size:12.5px}
+.lgn .roles{display:flex;gap:8px;margin-bottom:16px}
+.lgn .roles .tg{flex:1;text-align:center;padding:9px 6px;border-radius:10px}
+.lgn .back{display:inline-block;margin-top:14px;font-size:12.5px;color:var(--tx2);cursor:pointer}
+.demo-tag{position:fixed;right:12px;bottom:10px;font-size:11px;color:var(--tx3);background:#fff;border:1px solid var(--line);border-radius:7px;padding:3px 8px;z-index:20}
+
+/* ---------- misc ---------- */
+.split{display:grid;grid-template-columns:320px 1fr;gap:14px;align-items:start}
+.split.w{grid-template-columns:1fr 380px}
+.lst{display:flex;flex-direction:column}
+.lst .li{padding:11px 14px;border-bottom:1px solid var(--line2);cursor:pointer;display:flex;gap:8px;align-items:center}
+.lst .li:hover{background:var(--line2)} .lst .li.on{background:var(--pri-l)}
+.lst .li:last-child{border-bottom:0}
+.stat{display:flex;gap:10px}
+.stat .s{flex:1;background:#fff;border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+.stat .s .l{font-size:12px;color:var(--tx3);font-weight:600}.stat .s .v{font-size:22px;font-weight:800;margin-top:2px}
+.tl{position:relative;padding-left:18px}
+.tl .e{position:relative;padding:0 0 14px}
+.tl .e:before{content:"";position:absolute;left:-14px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--pri)}
+.tl .e:after{content:"";position:absolute;left:-11px;top:15px;bottom:-2px;width:2px;background:var(--line)}
+.tl .e:last-child:after{display:none}
+.tl .e .t{font-size:11.5px;color:var(--tx3)}
+.codebox{font-family:ui-monospace,Consolas,monospace;background:#1F2A33;color:#9FF0DF;border-radius:10px;padding:14px 16px;font-size:15px;letter-spacing:1px;word-break:break-all}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);border-left:1px solid var(--line);border-top:1px solid var(--line);background:#fff;border-radius:10px;overflow:hidden}
+.cal .h{background:#F7F9FA;font-size:12px;font-weight:700;color:var(--tx2);text-align:center;padding:8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cal .d{min-height:96px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;font-size:12px;cursor:pointer}
+.cal .d:hover{background:var(--pri-ll)}
+.cal .d.o{background:#FAFBFC;color:#B7C0C8}
+.cal .d .n{font-weight:700;margin-bottom:4px}.cal .d.td .n{color:#fff;background:var(--pri);border-radius:50%;width:22px;height:22px;display:grid;place-items:center}
+.ev{background:var(--pri-l);color:var(--pri-d);border-radius:5px;padding:2px 6px;font-size:11px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ev.o{background:var(--acc-l);color:#9A5410}.ev.b{background:var(--blue-l);color:var(--blue)}
+.wk{display:grid;grid-template-columns:60px repeat(7,1fr);background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.wk .h{background:#F7F9FA;font-size:12px;font-weight:700;text-align:center;padding:8px;border-bottom:1px solid var(--line);border-left:1px solid var(--line2)}
+.wk .t{font-size:11px;color:var(--tx3);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line2);height:44px}
+.wk .c{border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);height:44px;padding:2px;cursor:pointer}
+.wk .c:hover{background:var(--pri-ll)}
+.tree .nd{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.tree .nd:hover{background:var(--line2)} .tree .nd.on{background:var(--pri-l);color:var(--pri-d);font-weight:700}
+.tree .ch{margin-left:18px;border-left:1px dashed var(--line);padding-left:6px}
+.upl{border:2px dashed #CFD8DE;border-radius:12px;padding:26px;text-align:center;color:var(--tx2);background:#FAFBFC;cursor:pointer}
+.upl:hover{border-color:var(--pri);background:var(--pri-ll)}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps .s{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--tx3);padding:8px;border-radius:8px;background:#F4F6F8}
+.steps .s.on{background:var(--pri);color:#fff}.steps .s.dn{background:var(--pri-l);color:var(--pri-d)}
+.img-ph{background:repeating-linear-gradient(45deg,#EEF2F4,#EEF2F4 10px,#F6F8F9 10px,#F6F8F9 20px);border-radius:10px;display:grid;place-items:center;color:var(--tx3);font-size:12px}
+.aud{display:flex;align-items:center;gap:10px;background:#F6F8FA;border-radius:10px;padding:10px 12px}
+.aud .bar{flex:1;height:6px;background:#DDE3E8;border-radius:3px;position:relative;overflow:hidden}
+.aud .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--pri);width:0}
+.fi>.seg{align-self:flex-start}
+
+/* ---------- 모바일 (폭 900px 이하) ---------- */
+.mnu{display:none}
+.sb-bg{display:none}
+@media (max-width:900px){
+  .mnu{display:grid}
+  .hd{padding:0 10px;gap:6px;height:54px}
+  .hd .pill:not(.co),.hd .mut,.um .nm,.um .rl,.demo-tag{display:none}
+  .hd .btn{font-size:0;gap:0;padding:0 9px;height:32px}
+  .logo{font-size:15px}.badge-dbga{margin-left:4px;padding:1px 7px;font-size:10px}
+  .pill.co{padding:4px 8px;font-size:11px;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+  .noti{width:calc(100vw - 20px);position:fixed;top:58px;left:10px;right:10px}
+  .sb{top:54px;width:270px;transform:translateX(-100%);transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.12);z-index:45}
+  body.nav-open .sb{transform:none}
+  body.nav-open .sb-bg{display:block;position:fixed;inset:54px 0 0 0;background:rgba(18,28,36,.35);z-index:44}
+  .main{margin-left:0;padding:68px 14px 40px}
+  .ph{flex-direction:column;gap:10px}.ph h1{font-size:19px}.ph .acts{justify-content:flex-start}
+  .grid2,.grid3,.split,.split.w,.kv.c2{grid-template-columns:1fr !important}
+  .kv{grid-template-columns:96px 1fr}
+  .cards .sc{flex:1 1 calc(50% - 5px);min-width:0;max-width:none;padding:10px 12px}
+  .cards .sc .v{font-size:20px}
+  .fr .srch{min-width:0;max-width:none;flex:1 1 100%}
+  .fr .fsel{flex:1 1 auto;min-width:0}
+  .fr .tools{margin-left:0;flex-wrap:wrap}
+  .tbl-wrap{-webkit-overflow-scrolling:touch}
+  table.tb{min-width:680px}
+  .md table.tb{min-width:520px}
+  .md .mb{overflow-x:auto}
+  .pg{flex-wrap:wrap}.pg .nums{margin-left:0}
+  .bulk{flex-wrap:wrap}
+  .mbg{padding:0;align-items:flex-end}
+  .md,.md.sm,.md.lg,.md.xl{width:100%;max-height:92vh;border-radius:16px 16px 0 0}
+  .md .mh{padding:14px 16px}.md .mb{padding:14px 16px}.md .mf{padding:10px 16px;flex-wrap:wrap}
+  .flow{flex-direction:column}.flow .ar{display:none}
+  .stat{flex-wrap:wrap}.stat .s{flex:1 1 calc(50% - 5px)}
+  .steps{flex-wrap:wrap}.steps .s{flex:1 1 40%}
+  .tabs{overflow-x:auto;white-space:nowrap}
+  .wk{overflow-x:auto;grid-template-columns:44px repeat(7,minmax(84px,1fr))}
+  .cal .d{min-height:62px;padding:3px}.cal .ev{font-size:10px;padding:1px 3px}
+  .dp{max-width:calc(100vw - 28px)}
+  .lgn{padding:14px}.lgn .box{width:100%;padding:26px 20px}
+  .toasts{width:calc(100vw - 24px)}.toast{max-width:100%;flex-wrap:wrap}
+  [style*="width:330px"]{width:100% !important}
+  .card.p[style*="display:flex"]{flex-wrap:wrap}
+  [style*="min-width:200px"]{min-width:0 !important}
+  .row:not(.w){flex-wrap:wrap}
+}
+@media (max-width:900px){
+  .hd{overflow:hidden}
+  .dp{position:fixed;left:14px;right:14px;top:120px;width:auto;max-width:none}
+}
+@media (max-width:520px){
+  .badge-dbga{display:none}
+  .logo{font-size:14px}
+  .pill.co{max-width:72px}
+  .hbtn{width:32px;height:32px}
+  .hd{gap:4px}
+}
+@media (max-width:900px){.toasts{top:62px;bottom:auto}}
+</style></head>
+<body><div id="app"></div>
+<script>/* =========================================================
+   DBGA 프로토타입 공통 프레임워크 (core.js)
+   - 화면 라우터, 상태, 공통 부품(목록·기간 달력·모달·토스트·탭·정보 수정)
+   - 각 Portal 파일(adm.js / sup.js / orgfp.js)이 APP 을 채워서 사용
+   ========================================================= */
+'use strict';
+
+/* ---------- 1. 작은 도구 ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => Number(n || 0).toLocaleString('ko-KR');
+const won = n => num(n) + '원';
+const pad = n => String(n).padStart(2, '0');
+const TODAY = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const addM = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+const ymd = d => d ? `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}` : '';
+const ymdhm = d => `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parseD = s => { if (!s) return null; const m = String(s).match(/(\d{4})[.\-](\d{2})[.\-](\d{2})(?:\s+(\d{2}):(\d{2}))?/); return m ? new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null; };
+const nowStr = () => ymdhm(new Date());
+const todayStr = () => ymd(TODAY);
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const maskName = n => { n = String(n || ''); return n.length <= 1 ? n : n.length === 2 ? n[0] + '*' : n[0] + '*'.repeat(n.length - 2) + n[n.length - 1]; };
+const maskPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 8 ? `${d.slice(0, 3)}-****-${d.slice(-4)}` : p; };
+const fmtPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : p; };
+const fmtBiz = b => { const d = String(b || '').replace(/\D/g, ''); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : b; };
+const uid = (p = 'id') => p + Math.random().toString(36).slice(2, 9);
+/* 정해진 씨앗으로 매번 같은 더미 데이터를 만듦 */
+function RNG(seed) { let a = seed >>> 0; const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.int = (lo, hi) => lo + Math.floor(f() * (hi - lo + 1)); f.pick = arr => arr[Math.floor(f() * arr.length)]; return f; }
+const NAMES1 = '김이박최정강조윤장임한오서신권황안송류홍'.split('');
+const NAMES2 = ['민준', '서연', '지훈', '수빈', '현우', '예린', '도윤', '하은', '준서', '지민', '성호', '미경', '영수', '정희', '동현', '은정', '태호', '소영', '재원', '혜진', '상철', '경숙', '진우', '나연'];
+const SIDO = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+const fakeName = r => r.pick(NAMES1) + r.pick(NAMES2);
+const fakePhone = r => `010${r.int(1000, 9999)}${r.int(1000, 9999)}`;
+const randDT = (r, daysBack) => { const d = addD(TODAY, -r.int(0, daysBack)); d.setHours(r.int(9, 19), r.int(0, 59)); return ymdhm(d); };
+
+/* ---------- 2. 아이콘 ---------- */
+const ICON_PATHS = {
+  db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/>',
+  truck: '<path d="M1 5h13v11H1zM14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.6 4 6"/>',
+  org: '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v5M5 16v-4h14v4"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  code: '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',
+  box: '<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  home: '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  bld: '<path d="M3 21h18M5 21V5l7-3 7 3v16M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M16 7l3 3M18 5l2 2"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  down: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  up: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  play: '<path d="M6 4l14 8-14 8z"/>',
+  pause: '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
+  img: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+  map: '<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z"/><path d="M8 2v16M16 6v16"/>',
+  refresh: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.8-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>',
+  send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+  edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  pkg: '<path d="M16.5 9.4L7.5 4.2M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/>',
+  doc: '<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>'
+};
+const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICON_PATHS[n] || ''}</svg>`;
+
+/* ---------- 3. 상태 · 저장 ---------- */
+let APP = null;            // 각 Portal 정의
+let D = {};                // 업무 데이터 (더미)
+const SES = { logged: false, step: 'id', role: null };
+const UI = { ls: {}, tab: {}, edit: {}, dp: null, drop: null, modals: [], tmp: {} };
+const LS_CFG = {}, IE_CFG = {};
+const store = {
+  key: () => 'dbga-proto-' + APP.key,
+  save() { try { localStorage.setItem(store.key(), JSON.stringify({ D, SES: { logged: SES.logged, role: SES.role } })); } catch (e) { } },
+  load() { try { const v = JSON.parse(localStorage.getItem(store.key()) || 'null'); if (v && v.D && v.D.__v === APP.ver) { D = v.D; Object.assign(SES, v.SES || {}); return true; } } catch (e) { } return false; },
+  reset() { try { localStorage.removeItem(store.key()); } catch (e) { } }
+};
+function save() { store.save(); }
+function audit(target, action, reason = '', extra = {}) {
+  (D.audit = D.audit || []).unshift({ at: nowStr(), target, action, reason, by: APP.me().name, ...extra });
+}
+
+/* ---------- 4. 라우터 ---------- */
+function curRoute() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [p, q] = h.split('?');
+  const parts = p.split('/').filter(Boolean);
+  const query = Object.fromEntries(new URLSearchParams(q || ''));
+  return { name: parts[0] || '', arg: parts.slice(1).join('/'), query };
+}
+function go(path) { document.body.classList.remove('nav-open'); UI.dp = null; UI.drop = null; if (location.hash === '#/' + path) render(); else location.hash = '/' + path; }
+window.addEventListener('hashchange', () => { document.body.classList.remove('nav-open'); UI.dp = null; UI.drop = null; render(); window.scrollTo(0, 0); });
+
+/* ---------- 5. 그리기 ---------- */
+function render() {
+  const root = $('#app');
+  if (!SES.logged) { root.innerHTML = APP.loginView(); afterPaint(); return; }
+  let r = curRoute();
+  if (!APP.routes[r.name]) { location.replace('#/' + APP.home()); return; }
+  let pg;
+  try { pg = APP.routes[r.name](r.arg, r.query); }
+  catch (e) { console.error(e); pg = { t: '오류', b: `<div class="card p"><pre>${esc(e.stack)}</pre></div>` }; }
+  if (typeof pg === 'string') pg = { b: pg };
+  const menuHit = findMenu(pg.menu || r.name);
+  const crumb = pg.crumb || (menuHit ? [APP.portalName(), menuHit.g.label, menuHit.it.label] : [APP.portalName()]);
+  root.innerHTML = header() + sidebar(pg.menu || r.name) +
+    `<main class="main">
+      <div class="crumb">${crumb.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      ${pg.t ? `<div class="ph"><div><h1>${pg.t}</h1>${pg.s ? `<div class="sub">${pg.s}</div>` : ''}</div>${pg.a ? `<div class="acts">${pg.a}</div>` : ''}</div>` : ''}
+      ${pg.b || ''}
+    </main><div class="demo-tag">프로토타입 · 화면설계서 v4.5</div>`;
+  paintModals();
+  afterPaint();
+}
+let _after = [];
+function onPaint(fn) { _after.push(fn); }
+function afterPaint() { const fs = _after; _after = []; fs.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
+/* 현재 화면을 다시 그림 — 입력 중인 칸의 커서 위치와 스크롤을 지킴 */
+function rerender() {
+  const a = document.activeElement; const id = a && a.id; let ss = null;
+  try { ss = a && a.selectionStart; } catch (e) { }
+  const sy = window.scrollY;
+  render();
+  window.scrollTo(0, sy);
+  if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { if (ss != null) n.setSelectionRange(ss, ss); } catch (e) { } } }
+}
+function findMenu(route) {
+  for (const g of APP.menus()) for (const it of (g.items || [])) if (it.r === route || (it.alias || []).includes(route)) return { g, it };
+  for (const g of APP.menus()) if (g.r === route) return { g, it: g };
+  return null;
+}
+function header() {
+  const me = APP.me(); const notis = APP.notis ? APP.notis() : []; const unread = notis.filter(n => !n.read).length;
+  return `<header class="hd">
+    <button class="hbtn mnu" data-a="nav" title="메뉴"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <div class="logo" data-a="go" data-to="${APP.home()}">GAJOB<b>KOREA</b></div>
+    <span class="badge-dbga">DBGA</span>
+    <span class="pill">${esc(APP.portalName())}</span>
+    ${APP.headerExtra ? APP.headerExtra() : ''}
+    <div class="sp"></div>
+    ${APP.headerRight ? APP.headerRight() : ''}
+    ${APP.notis ? `<div style="position:relative">
+      <button class="hbtn" data-a="drop" data-d="noti" title="알림">${ic('bell', '')}${unread ? `<span class="dot">${unread}</span>` : ''}</button>
+      ${UI.drop === 'noti' ? notiPanel(notis) : ''}</div>` : ''}
+    <div class="um" data-a="drop" data-d="user">
+      <div class="av">${esc(me.name[0])}</div>
+      <div><div class="nm">${esc(me.name)}</div><div class="rl">${esc(me.role)}</div></div>
+      ${UI.drop === 'user' ? userMenu() : ''}
+    </div>
+  </header>`;
+}
+function notiPanel(list) {
+  return `<div class="drop noti" data-stop="1">
+    <div class="nh"><span>알림</span><span class="row">${APP.notiAll ? `<a data-a="go" data-to="${APP.notiAll}">전체 보기</a>` : ''}<a data-a="noti-all">모두 읽음</a></span></div>
+    ${list.length ? list.slice(0, 12).map(n => `<div class="ni ${n.read ? '' : 'new'}" data-a="noti-open" data-id="${n.id}">
+      <div class="t">${n.read ? '' : '<span style="color:var(--acc)">● </span>'}${esc(n.t)}</div><div class="s">${esc(n.s || '')} · ${esc(n.at)}</div></div>`).join('') : '<div class="empty">새 알림이 없습니다</div>'}
+  </div>`;
+}
+function userMenu() {
+  const items = APP.userMenu ? APP.userMenu() : [];
+  return `<div class="drop" data-stop="1">
+    ${items.map(i => i === '-' ? '<hr>' : `<a data-a="${i.a || 'go'}" data-to="${i.to || ''}">${ic(i.ic || 'user')} ${esc(i.l)}</a>`).join('')}
+    <hr><a data-a="demo-reset">${ic('refresh')} 데모 데이터 초기화</a>
+    <a data-a="logout">${ic('out')} 로그아웃</a>
+  </div>`;
+}
+function sidebar(route) {
+  const hit = findMenu(route);
+  return `<nav class="sb">${APP.menus().map(g => {
+    const on = hit && hit.g === g;
+    const first = g.r || (g.items && g.items[0] && g.items[0].r);
+    return `<div class="g"><div class="gh ${on ? 'on' : ''}" data-a="go" data-to="${first}">${ic(g.ic || 'box')} ${esc(g.label)}</div>
+      ${(g.items || []).filter(it => !it.hide).map(it => `<a class="it ${hit && hit.it === it ? 'on' : ''}" data-a="go" data-to="${it.r}">${esc(it.label)}${it.star ? '<span class="star">*</span>' : ''}</a>`).join('')}</div>`;
+  }).join('')}<div class="help">${ic('help')} 도움말</div></nav><div class="sb-bg" data-a="nav"></div>`;
+}
+
+/* ---------- 6. 이벤트 (data-a = 클릭, data-ch = 바뀜, data-in = 입력) ---------- */
+const ACT = {};
+document.addEventListener('click', e => {
+  // 열린 달력 · 드롭다운 바깥을 누르면 닫음
+  if (UI.dp && !e.target.closest('.dp-wrap')) { UI.dp = null; if (!e.target.closest('[data-a]')) { rerender(); return; } }
+  if (UI.drop && !e.target.closest('.drop') && !e.target.closest('[data-a="drop"]')) { UI.drop = null; if (!e.target.closest('[data-a]')) { rerender(); return; } }
+  const el = e.target.closest('[data-a]');
+  if (!el) return;
+  if (el.tagName === 'A') e.preventDefault();
+  const fn = ACT[el.dataset.a];
+  if (fn) { e.stopPropagation(); fn(el, e); }
+  else console.warn('no action', el.dataset.a);
+});
+document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el && ACT[el.dataset.ch]) ACT[el.dataset.ch](el, e); });
+document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && ACT[el.dataset.in]) ACT[el.dataset.in](el, e); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (UI.modals.length) closeModal(); else if (UI.dp || UI.drop) { UI.dp = null; UI.drop = null; rerender(); } }
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.enter) { const fn = ACT[e.target.dataset.enter]; if (fn) { e.preventDefault(); fn(e.target, e); } }
+});
+
+Object.assign(ACT, {
+  go: el => go(el.dataset.to),
+  nav: () => document.body.classList.toggle('nav-open'),
+  drop: el => { UI.drop = UI.drop === el.dataset.d ? null : el.dataset.d; rerender(); },
+  logout: () => { SES.logged = false; SES.step = 'id'; UI.drop = null; save(); location.hash = ''; render(); },
+  'demo-reset': () => confirmBox({ title: '데모 데이터 초기화', msg: '바꾼 내용을 모두 지우고 처음 더미 데이터로 되돌립니다.', ok: '초기화', danger: true, onOk: () => { store.reset(); D = APP.seed(); D.__v = APP.ver; save(); UI.ls = {}; UI.edit = {}; toast('처음 데이터로 되돌렸습니다'); go(APP.home()); } }),
+  'noti-all': () => { (APP.notis() || []).forEach(n => n.read = true); save(); rerender(); },
+  'noti-open': el => { const n = APP.notis().find(x => x.id === el.dataset.id); if (n) { n.read = true; save(); UI.drop = null; if (n.go) go(n.go); else rerender(); } },
+  'm-close': () => closeModal(),
+  noop: () => { },
+  copy: el => { const t = el.dataset.text || ''; try { navigator.clipboard.writeText(t); } catch (e) { } toast('복사했습니다'); },
+  tab: el => { UI.tab[el.dataset.k] = el.dataset.v; el.closest('.md') ? mRefresh() : rerender(); },
+  seg: el => { UI.tmp[el.dataset.k] = el.dataset.v; el.closest('.md') ? mRefresh() : rerender(); },
+  tg: el => { el.classList.toggle('on'); const cb = el.dataset.cb && ACT[el.dataset.cb]; if (cb) cb(el); },
+  sw: el => { const cb = ACT[el.dataset.cb]; if (cb) cb(el); else el.classList.toggle('on'); }
+});
+
+/* ---------- 7. 토스트 · 모달 · 확인창 ---------- */
+function toast(msg, opt = {}) {
+  let box = $('.toasts'); if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'toast ' + (opt.type || '');
+  t.innerHTML = `<span>${msg}</span>${opt.next ? `<a data-a="go" data-to="${opt.next.to}">${esc(opt.next.l)} ›</a>` : ''}`;
+  box.appendChild(t); setTimeout(() => t.remove(), opt.next ? 5200 : 2800);
+}
+const err = m => toast(m, { type: 'err' });
+/* modal({title, id, size, body | render(), foot, onOpen}) */
+function modal(m) { m.key = m.key || uid('m'); UI.modals.push(m); paintModals(); return m; }
+function closeModal(all) { if (all) UI.modals = []; else UI.modals.pop(); paintModals(); }
+function topModal() { return UI.modals[UI.modals.length - 1]; }
+function paintModals() {
+  let host = $('#modals'); if (!host) { host = document.createElement('div'); host.id = 'modals'; document.body.appendChild(host); }
+  host.innerHTML = UI.modals.map((m, i) => `<div class="mbg" data-mi="${i}" ${i < UI.modals.length - 1 ? 'style="background:transparent"' : ''}>
+    <div class="md ${m.size || ''}" data-key="${m.key}">
+      <div class="mh"><h2>${m.title}</h2>${m.id ? `<span class="id">${m.id}</span>` : ''}<button class="hbtn" data-a="m-close">${ic('x')}</button></div>
+      <div class="mb">${m.render ? m.render(m) : m.body}</div>
+      ${(m.foot || m.footR) ? `<div class="mf">${typeof m.foot === 'function' ? m.foot(m) : (m.foot || '')}</div>` : ''}
+    </div></div>`).join('');
+  const t = topModal(); if (t && t.onOpen && !t._opened) { t._opened = true; setTimeout(() => t.onOpen(t), 0); }
+}
+/* 모달 내용만 다시 그림 (입력 값은 m.v 에 모아 둠) */
+function mRefresh() {
+  const m = topModal(); if (!m) return;
+  const box = $(`.md[data-key="${m.key}"]`); if (!box) return;
+  const a = document.activeElement; const id = a && a.id; let ss = null; try { ss = a.selectionStart; } catch (e) { }
+  const mb = box.querySelector('.mb'); const st = mb.scrollTop;
+  mb.innerHTML = m.render ? m.render(m) : m.body;
+  if (m.foot && typeof m.foot === 'function') box.querySelector('.mf').innerHTML = m.foot(m);
+  mb.scrollTop = st;
+  if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { if (ss != null) n.setSelectionRange(ss, ss); } catch (e) { } } }
+}
+function fd(root) {
+  root = root || $(`.md[data-key="${topModal() && topModal().key}"]`) || document;
+  const o = {};
+  $$('[name]', root).forEach(el => {
+    const n = el.name;
+    if (el.type === 'checkbox') { if (n.endsWith('[]')) { (o[n.slice(0, -2)] = o[n.slice(0, -2)] || []); if (el.checked) o[n.slice(0, -2)].push(el.value); } else o[n] = el.checked; }
+    else if (el.type === 'radio') { if (el.checked) o[n] = el.value; else if (!(n in o)) o[n] = ''; }
+    else o[n] = el.value.trim();
+  });
+  $$('.tg[data-name]', root).forEach(el => { const n = el.dataset.name; o[n] = o[n] || []; if (el.classList.contains('on')) o[n].push(el.dataset.v); });
+  return o;
+}
+/* 필수값 확인: req = {name:'라벨'} */
+function need(o, req, root) {
+  root = root || $(`.md[data-key="${topModal() && topModal().key}"]`) || document;
+  $$('.inp.err', root).forEach(e => e.classList.remove('err'));
+  const miss = Object.keys(req).filter(k => !o[k] || (Array.isArray(o[k]) && !o[k].length));
+  miss.forEach(k => { const el = root.querySelector(`[name="${k}"]`); if (el) el.classList.add('err'); });
+  if (miss.length) { err(`필수 항목을 입력해 주세요 — ${miss.map(k => req[k]).join(', ')}`); return false; }
+  return true;
+}
+function confirmBox({ title = '확인', msg = '', ok = '확인', danger = false, reason = null, onOk, id = '', body2 = '' }) {
+  modal({
+    title, id, size: 'sm',
+    body: `<div style="white-space:pre-line">${msg}</div>${body2}${reason ? `<div class="fi mt12"><label>${reason.label || '사유'}${reason.required ? '<span class="q">*</span>' : ''}</label>
+      ${reason.opts ? `<select class="inp" name="reason"><option value="">선택</option>${reason.opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<textarea class="inp" name="reason" placeholder="${reason.ph || '사유를 입력하세요'}" style="min-height:70px"></textarea>`}</div>` : ''}`,
+    foot: `<button class="btn" data-a="m-close">취소</button><button class="btn ${danger ? 'dan f' : 'pri'}" data-a="cb-ok">${ok}</button>`,
+    onOk, reason
+  });
+}
+ACT['cb-ok'] = () => {
+  const m = topModal(); const o = fd();
+  if (m.reason && m.reason.required && !o.reason) { need(o, { reason: m.reason.label || '사유' }); return; }
+  closeModal(); m.onOk && m.onOk(o.reason || '', o);
+};
+
+/* ---------- 8. 목록 (상태 카드 · 조회 · 정렬 · 페이지) ---------- */
+function dateDefault(def) {
+  if (!def || def === 'all') return [null, null];
+  const t = TODAY;
+  if (def === '7d') return [addD(t, -6), t];
+  if (def === '30d') return [addD(t, -29), t];
+  if (def === '1m') return [addD(addM(t, -1), 1), t];
+  if (def === '3m') return [addD(addM(t, -3), 1), t];
+  if (def === 'month') return [new Date(t.getFullYear(), t.getMonth(), 1), t];
+  if (def === 'today') return [t, t];
+  return [null, null];
+}
+function lsState(key, cfg) {
+  if (!UI.ls[key]) {
+    const [a, b] = dateDefault(cfg.date && cfg.date.def);
+    UI.ls[key] = { card: cfg.cards ? (cfg.cardDef || cfg.cards[0].k) : null, f: {}, q: '', from: a ? ymd(a) : '', to: b ? ymd(b) : '', sk: cfg.defSort ? cfg.defSort.k : null, sd: cfg.defSort ? (cfg.defSort.d || -1) : -1, pg: 1, sz: cfg.size || 15, sel: [] };
+  }
+  return UI.ls[key];
+}
+function lsFiltered(key, cfg, skipCard) {
+  const s = lsState(key, cfg);
+  let rows = cfg.rows.slice();
+  (cfg.filters || []).forEach(f => { const v = s.f[f.k]; if (v) rows = rows.filter(r => f.fn ? f.fn(r, v) : String(r[f.k]) === v); });
+  if (cfg.date && (s.from || s.to)) rows = rows.filter(r => { const d = String(r[cfg.date.f] || '').slice(0, 10); if (!d) return false; return (!s.from || d >= s.from) && (!s.to || d <= s.to); });
+  if (s.q && cfg.search) { const q = s.q.toLowerCase().replace(/-/g, ''); rows = rows.filter(r => cfg.search.keys.some(k => String(typeof k === 'function' ? k(r) : r[k] ?? '').toLowerCase().replace(/-/g, '').includes(q))); }
+  if (!skipCard && cfg.cards && s.card) { const c = cfg.cards.find(c => c.k === s.card); if (c && c.fn) rows = rows.filter(c.fn); }
+  return rows;
+}
+function LIST(key, cfg) {
+  LS_CFG[key] = cfg;
+  const s = lsState(key, cfg);
+  const base = lsFiltered(key, cfg, true);
+  let rows = lsFiltered(key, cfg);
+  if (s.sk) { const col = cfg.cols.find(c => c.k === s.sk); const sv = col && col.sv ? col.sv : (r => r[s.sk]); rows.sort((a, b) => { const x = sv(a), y = sv(b); return (x > y ? 1 : x < y ? -1 : 0) * s.sd; }); }
+  const total = rows.length; const pages = Math.max(1, Math.ceil(total / s.sz)); if (s.pg > pages) s.pg = pages;
+  const view = cfg.noPage ? rows : rows.slice((s.pg - 1) * s.sz, s.pg * s.sz);
+  s.sel = s.sel.filter(id => cfg.rows.some(r => r.id === id));
+  const allOn = view.length && view.every(r => s.sel.includes(r.id));
+  let h = '';
+  if (cfg.cards) h += `<div class="cards">${cfg.cards.map(c => `<div class="sc ${s.card === c.k ? 'on' : ''}" data-a="ls-card" data-k="${key}" data-v="${c.k}"><div class="l">${c.l}</div><div class="v">${num(base.filter(c.fn || (() => true)).length)}</div></div>`).join('')}</div>`;
+  if (cfg.filters || cfg.date || cfg.search || cfg.tools) {
+    h += `<div class="fr">${(cfg.filters || []).map(f => `<select class="fsel ${s.f[f.k] ? 'on' : ''}" data-ch="ls-f" data-k="${key}" data-f="${f.k}">
+        <option value="">${f.l}: 전체</option>${f.opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${s.f[f.k] === String(v) ? 'selected' : ''}>${f.l}: ${esc(l)}</option>`; }).join('')}</select>`).join('')}
+      ${cfg.date ? dateChip(key, s, cfg.date) : ''}
+      ${cfg.search ? `<label class="srch">${ic('search')}<input id="q-${key}" data-in="ls-q" data-k="${key}" value="${esc(s.q)}" placeholder="${esc(cfg.search.ph)}"></label>` : ''}
+      ${cfg.tools ? `<div class="tools">${cfg.tools}</div>` : ''}</div>`;
+  }
+  if (cfg.sel && s.sel.length && cfg.bulk) h += `<div class="bulk"><b>${s.sel.length}건 선택</b>${cfg.bulk(s.sel)}<a data-a="ls-clear" data-k="${key}" style="margin-left:auto">선택 해제</a></div>`;
+  h += `<div class="tbl-wrap"><table class="tb"><thead><tr>
+    ${cfg.sel ? `<th class="cb"><input type="checkbox" data-a="ls-all" data-k="${key}" ${allOn ? 'checked' : ''}></th>` : ''}
+    ${cfg.cols.map(c => `<th class="${c.sort === false ? '' : 's'} ${c.al || ''}" ${c.w ? `style="width:${c.w}"` : ''} ${c.sort === false ? '' : `data-a="ls-sort" data-k="${key}" data-c="${c.k}"`}>${c.l}${s.sk === c.k ? `<span class="so">${s.sd > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}
+  </tr></thead><tbody>
+  ${view.length ? view.map(r => `<tr class="${cfg.click ? 'ck' : ''} ${s.sel.includes(r.id) ? 'sel' : ''}" ${cfg.click ? cfg.click(r) : ''}>
+      ${cfg.sel ? `<td class="cb"><input type="checkbox" data-a="ls-one" data-k="${key}" data-id="${r.id}" ${s.sel.includes(r.id) ? 'checked' : ''} ${cfg.selOk && !cfg.selOk(r) ? 'disabled' : ''}></td>` : ''}
+      ${cfg.cols.map(c => `<td class="${c.al || ''}">${c.r ? c.r(r) : esc(r[c.k])}</td>`).join('')}</tr>`).join('')
+      : `<tr><td colspan="${cfg.cols.length + (cfg.sel ? 1 : 0)}"><div class="empty">${cfg.empty || '조건에 맞는 항목이 없습니다'}</div></td></tr>`}
+  </tbody></table></div>`;
+  if (!cfg.noPage) h += pager(key, s, total, pages);
+  else h += `<div class="pg"><div class="info">총 ${num(total)}건</div></div>`;
+  return h;
+}
+function pager(key, s, total, pages) {
+  const st = Math.max(1, Math.min(s.pg - 2, pages - 4)); const nums = []; for (let i = st; i <= Math.min(pages, st + 4); i++) nums.push(i);
+  return `<div class="pg"><div class="info"><select data-ch="ls-size" data-k="${key}">${[15, 30, 50, 100].map(n => `<option value="${n}" ${s.sz === n ? 'selected' : ''}>${n}개씩 보기</option>`).join('')}</select> 총 ${num(total)}건</div>
+    <div class="nums"><button data-a="ls-pg" data-k="${key}" data-v="${s.pg - 1}" ${s.pg <= 1 ? 'disabled' : ''}>‹</button>
+    ${nums.map(n => `<button class="${n === s.pg ? 'on' : ''}" data-a="ls-pg" data-k="${key}" data-v="${n}">${n}</button>`).join('')}
+    <button data-a="ls-pg" data-k="${key}" data-v="${s.pg + 1}" ${s.pg >= pages ? 'disabled' : ''}>›</button></div></div>`;
+}
+Object.assign(ACT, {
+  'ls-card': el => { const s = UI.ls[el.dataset.k]; s.card = el.dataset.v; s.pg = 1; rerender(); },
+  'ls-f': el => { const s = UI.ls[el.dataset.k]; s.f[el.dataset.f] = el.value; s.pg = 1; rerender(); },
+  'ls-q': el => { const s = UI.ls[el.dataset.k]; s.q = el.value; s.pg = 1; rerender(); },
+  'ls-sort': el => { const s = UI.ls[el.dataset.k]; if (s.sk === el.dataset.c) s.sd = -s.sd; else { s.sk = el.dataset.c; s.sd = -1; } rerender(); },
+  'ls-pg': el => { const s = UI.ls[el.dataset.k]; s.pg = +el.dataset.v; rerender(); },
+  'ls-size': el => { const s = UI.ls[el.dataset.k]; s.sz = +el.value; s.pg = 1; rerender(); },
+  'ls-one': el => { const s = UI.ls[el.dataset.k]; const id = el.dataset.id; s.sel = s.sel.includes(id) ? s.sel.filter(x => x !== id) : [...s.sel, id]; rerender(); },
+  'ls-all': el => {
+    const k = el.dataset.k, s = UI.ls[k], cfg = LS_CFG[k];
+    let rows = lsFiltered(k, cfg); if (cfg.selOk) rows = rows.filter(cfg.selOk);
+    const ids = rows.slice((s.pg - 1) * s.sz, s.pg * s.sz).map(r => r.id);
+    const all = ids.every(id => s.sel.includes(id)); s.sel = all ? s.sel.filter(x => !ids.includes(x)) : [...new Set([...s.sel, ...ids])]; rerender();
+  },
+  'ls-clear': el => { UI.ls[el.dataset.k].sel = []; rerender(); }
+});
+
+/* ---------- 9. 기간 칩 + 미니 달력 ---------- */
+function dateChip(key, s, dcfg) {
+  const open = UI.dp && UI.dp.key === key;
+  const lbl = s.from || s.to ? `${s.from || '처음'} ~ ${s.to || todayStr()}` : (dcfg.allLabel || '전체 기간');
+  return `<div class="dp-wrap"><span class="dchip ${s.from ? 'on' : ''}" data-a="dp-open" data-k="${key}">${ic('cal')} ${esc(dcfg.l ? dcfg.l + ' ' : '')}${lbl}${s.from ? `<span class="x" data-a="dp-clear" data-k="${key}">×</span>` : ''}</span>${open ? dpPop() : ''}</div>`;
+}
+function dpPop() {
+  const p = UI.dp; const [y, m] = p.ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1); const start = addD(first, -first.getDay());
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = addD(start, i); const ds = ymd(d); const other = d.getMonth() !== m - 1;
+    if (i >= 35 && other) break;
+    const fut = d > TODAY;
+    const minA = p.a && !p.b ? ymd(addD(addM(parseD(p.a), -12), 0)) : null, maxA = p.a && !p.b ? ymd(addM(parseD(p.a), 12)) : null;
+    const over = (minA && ds < minA) || (maxA && ds > maxA);
+    const cls = [ds === p.a ? 'a' : '', ds === p.b ? 'bb' : '', p.a && p.b && ds > p.a && ds < p.b ? 'in' : '', ds === todayStr() ? 'td' : ''].join(' ');
+    cells += `<button class="${cls}" style="${other ? 'opacity:.4' : ''}" data-a="dp-pick" data-d="${ds}" ${fut || over ? 'disabled' : ''}>${d.getDate()}</button>`;
+  }
+  return `<div class="dp">
+    <div class="q">${[['today', '오늘'], ['7d', '7일'], ['1m', '1개월'], ['3m', '3개월'], ['month', '이번 달']].map(([k, l]) => `<button data-a="dp-quick" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="mh"><button data-a="dp-mon" data-v="-1">‹</button><span>${y}년 ${m}월</span><button data-a="dp-mon" data-v="1" ${y === TODAY.getFullYear() && m === TODAY.getMonth() + 1 ? 'disabled' : ''}>›</button></div>
+    <div class="gd">${WD.map(w => `<div class="w">${w}</div>`).join('')}${cells}</div>
+    <div class="ft"><span>${p.a ? `${p.a} ~ ${p.b || '끝 날짜 선택'}` : '시작 날짜를 누르세요 (최대 1년)'}</span>
+      <span class="row"><button class="btn xs" data-a="dp-reset">초기화</button><button class="btn xs pri" data-a="dp-apply">적용</button></span></div></div>`;
+}
+Object.assign(ACT, {
+  'dp-open': el => { if (UI.dp && UI.dp.key === el.dataset.k) { UI.dp = null; rerender(); return; } const s = UI.ls[el.dataset.k]; const base = s.to ? parseD(s.to) : TODAY; UI.dp = { key: el.dataset.k, ym: `${base.getFullYear()}-${base.getMonth() + 1}`, a: s.from, b: s.to }; rerender(); },
+  'dp-clear': el => { const s = UI.ls[el.dataset.k]; s.from = ''; s.to = ''; s.pg = 1; UI.dp = null; rerender(); },
+  'dp-mon': el => { const [y, m] = UI.dp.ym.split('-').map(Number); const d = new Date(y, m - 1 + (+el.dataset.v), 1); UI.dp.ym = `${d.getFullYear()}-${d.getMonth() + 1}`; rerender(); },
+  'dp-pick': el => { const p = UI.dp, d = el.dataset.d; if (!p.a || p.b) { p.a = d; p.b = null; } else if (d < p.a) { p.b = p.a; p.a = d; } else p.b = d; rerender(); },
+  'dp-quick': el => { const [a, b] = dateDefault(el.dataset.v); UI.dp.a = ymd(a); UI.dp.b = ymd(b); rerender(); },
+  'dp-reset': () => { UI.dp.a = null; UI.dp.b = null; rerender(); },
+  'dp-apply': () => { const p = UI.dp, s = UI.ls[p.key]; s.from = p.a || ''; s.to = p.b || p.a || ''; s.pg = 1; UI.dp = null; rerender(); }
+});
+
+/* ---------- 10. 탭 · 정보 수정 카드 ---------- */
+function tabOf(k, def) { return UI.tab[k] || def; }
+function TABS(k, items, def) {
+  const cur = tabOf(k, def);
+  return `<div class="tabs">${items.map(([v, l, cnt]) => `<button class="${cur === v ? 'on' : ''}" data-a="tab" data-k="${k}" data-v="${v}">${l}${cnt != null ? `<span class="cnt">${cnt}</span>` : ''}</button>`).join('')}</div>`;
+}
+/* INFO(key, {title, fields:[{k,l,v,edit,type,opts,req,show,full,ph}], onSave(vals, changed), cols}) */
+function INFO(key, cfg) {
+  IE_CFG[key] = cfg; const on = UI.edit[key];
+  const fields = cfg.fields;
+  return `<div class="card p ${cfg.cls || ''}" id="ie-${key}"><h3>${cfg.title}<span class="r">${cfg.canEdit === false ? '' : on
+    ? `<button class="btn sm" data-a="ie-cancel" data-k="${key}">취소</button><button class="btn sm pri" data-a="ie-save" data-k="${key}">저장</button>`
+    : `<button class="btn sm" data-a="ie-edit" data-k="${key}">${ic('edit')} 수정</button>`}${cfg.extra || ''}</span></h3>
+    <div class="grid2" style="gap:4px 18px">${fields.map(f => `<div class="fi" ${f.full ? 'style="grid-column:1/-1"' : ''}><label>${f.l}${on && f.req ? '<span class="q">*</span>' : ''}</label>
+      ${on && f.edit !== false ? fieldInput(f) : `<div style="min-height:24px;padding-top:3px">${f.show ? f.show(f.v) : (esc(f.v) || '<span class="mut">—</span>')}</div>`}
+      ${on && f.hint ? `<div class="hint">${f.hint}</div>` : ''}</div>`).join('')}</div></div>`;
+}
+function fieldInput(f) {
+  const v = f.v ?? '';
+  if (f.type === 'select') return `<select class="inp" name="${f.k}">${f.opts.map(o => { const [ov, ol] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(ov)}" ${String(v) === String(ov) ? 'selected' : ''}>${esc(ol)}</option>`; }).join('')}</select>`;
+  if (f.type === 'textarea') return `<textarea class="inp" name="${f.k}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>`;
+  return `<input class="inp" name="${f.k}" type="${f.type || 'text'}" value="${esc(v)}" placeholder="${esc(f.ph || '')}">`;
+}
+Object.assign(ACT, {
+  'ie-edit': el => { UI.edit[el.dataset.k] = true; rerender(); },
+  'ie-cancel': el => { UI.edit[el.dataset.k] = false; rerender(); },
+  'ie-save': el => {
+    const k = el.dataset.k, cfg = IE_CFG[k], root = $('#ie-' + k), o = fd(root);
+    const req = {}; cfg.fields.filter(f => f.req && f.edit !== false).forEach(f => req[f.k] = f.l.replace(/<[^>]+>/g, ''));
+    if (!need(o, req, root)) return;
+    if (cfg.validate) { const m = cfg.validate(o); if (m) { err(m); return; } }
+    const changed = cfg.fields.filter(f => f.edit !== false && f.k in o && String(o[f.k]) !== String(f.v ?? '')).map(f => f.l.replace(/<[^>]+>/g, ''));
+    UI.edit[k] = false;
+    if (!changed.length) { toast('바뀐 내용이 없습니다'); rerender(); return; }
+    cfg.onSave(o, changed); save(); rerender();
+    toast(`저장했습니다 — 바뀐 항목: ${changed.join(', ')}`, cfg.next ? { next: cfg.next } : {});
+  }
+});
+
+/* ---------- 11. 자주 쓰는 조각 ---------- */
+const chip = (t, c = '') => `<span class="chip ${c}">${esc(t)}</span>`;
+const btn = (l, a, attrs = '', cls = '') => `<button class="btn ${cls}" data-a="${a}" ${attrs}>${l}</button>`;
+const fi = (label, inner, opt = {}) => `<div class="fi" ${opt.full ? 'style="grid-column:1/-1"' : ''}><label>${label}${opt.req ? '<span class="q">*</span>' : ''}</label>${inner}${opt.hint ? `<div class="hint">${opt.hint}</div>` : ''}</div>`;
+const inp = (name, v = '', ph = '', attrs = '') => `<input class="inp" name="${name}" value="${esc(v)}" placeholder="${esc(ph)}" ${attrs}>`;
+const sel = (name, opts, v = '', attrs = '') => `<select class="inp" name="${name}" ${attrs}>${opts.map(o => { const [ov, ol] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(ov)}" ${String(v) === String(ov) ? 'selected' : ''}>${esc(ol)}</option>`; }).join('')}</select>`;
+const ta = (name, v = '', ph = '') => `<textarea class="inp" name="${name}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+const cbx = (name, v, l, on) => `<label class="chk"><input type="checkbox" name="${name}" value="${esc(v)}" ${on ? 'checked' : ''}> ${esc(l)}</label>`;
+const rdo = (name, v, l, on) => `<label class="chk"><input type="radio" name="${name}" value="${esc(v)}" ${on ? 'checked' : ''}> ${esc(l)}</label>`;
+const kv = pairs => `<div class="kv">${pairs.map(([k, v]) => `<div>${k}</div><div>${v ?? '<span class="mut">—</span>'}</div>`).join('')}</div>`;
+const auditTable = (rows, limit = 50) => rows.length ? `<table class="tb mini"><thead><tr><th>일시</th><th>대상</th><th>처리</th><th>사유</th><th>처리자</th></tr></thead><tbody>
+  ${rows.slice(0, limit).map(a => `<tr><td class="mut">${a.at}</td><td>${esc(a.target)}</td><td>${esc(a.action)}</td><td class="tx2">${esc(a.reason || '—')}</td><td>${esc(a.by)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">기록이 없습니다</div>';
+/* 비밀번호 규칙: 8~64자, 공백 없음, 영문·숫자·기호 중 2종 이상 */
+function pwRule(p) {
+  if (!p || p.length < 8 || p.length > 64) return '비밀번호는 8~64자로 입력해 주세요';
+  if (/\s/.test(p)) return '비밀번호에 공백을 넣을 수 없습니다';
+  const k = [/[a-zA-Z]/, /\d/, /[^a-zA-Z\d]/].filter(r => r.test(p)).length;
+  if (k < 2) return '영문 · 숫자 · 기호 중 2가지 이상을 섞어 주세요';
+  return '';
+}
+/* 공통 비밀번호 변경 화면 */
+function pwPage(backTo) {
+  return {
+    t: '비밀번호 변경', s: '8~64자, 공백 없이, 영문 · 숫자 · 기호 중 2가지 이상 섞어 주세요.',
+    b: `<div class="card p" style="max-width:520px" id="pwf">
+      ${fi('현재 비밀번호', `<input class="inp" type="password" name="cur" placeholder="현재 비밀번호">`, { req: 1 })}
+      ${fi('새 비밀번호', `<input class="inp" type="password" name="np" placeholder="새 비밀번호">`, { req: 1, hint: '8~64자 · 공백 없음 · 영문/숫자/기호 중 2가지 이상' })}
+      ${fi('새 비밀번호 확인', `<input class="inp" type="password" name="np2" placeholder="한 번 더 입력">`, { req: 1 })}
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-a="go" data-to="${backTo}">취소</button><button class="btn pri" data-a="pw-save" data-back="${backTo}">변경</button></div></div>`
+  };
+}
+ACT['pw-save'] = el => {
+  const root = $('#pwf'), o = fd(root);
+  if (!need(o, { cur: '현재 비밀번호', np: '새 비밀번호', np2: '새 비밀번호 확인' }, root)) return;
+  const m = pwRule(o.np); if (m) { err(m); return; }
+  if (o.np !== o.np2) { err('새 비밀번호가 서로 다릅니다'); return; }
+  if (o.np === o.cur) { err('현재 비밀번호와 다른 비밀번호를 써 주세요'); return; }
+  audit('본인 계정', '비밀번호 변경'); save();
+  toast('비밀번호를 바꿨습니다', { next: { l: '내 정보', to: el.dataset.back } }); go(el.dataset.back);
+};
+/* 가짜 파일 내려받기 (Excel 양식 · 녹취 등) */
+function fakeDownload(name, text) {
+  try { const b = new Blob(['﻿' + (text || '데모 파일')], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); } catch (e) { }
+  toast(`${esc(name)} 파일을 내려받았습니다`);
+}
+
+/* ---------- 12. 로그인 (로그인 → 휴대폰 인증 — 모두 그냥 통과) ---------- */
+let _timer = null;
+function LOGIN(o) {
+  // o: {title, desc, idPh, phone, autoSend, roles:[[v,l]], footer}
+  clearInterval(_timer);
+  if (SES.step === 'id') {
+    return `<div class="lgn"><div class="box">
+      <div class="top"><span class="logo">GAJOB<b>KOREA</b></span><span class="badge-dbga">DBGA</span></div>
+      <h1>${o.title}</h1><div class="d">${o.desc}</div>
+      ${o.roles ? `<div class="fi"><label>들어갈 화면 (데모용 역할 선택)</label><div class="roles">${o.roles.map(([v, l]) => `<span class="tg ${SES.role === v ? 'on' : ''}" data-a="lg-role" data-v="${v}">${l}</span>`).join('')}</div></div>` : ''}
+      ${fi('아이디', `<input class="inp" id="lg-id" placeholder="${o.idPh || '아이디'}" data-enter="lg-1">`)}
+      ${fi('비밀번호', `<input class="inp" id="lg-pw" type="password" placeholder="비밀번호" data-enter="lg-1">`)}
+      <button class="btn pri" data-a="lg-1">로그인</button>
+      <div class="ft">비밀번호를 30분 안에 5회 연속 틀리면 계정이 잠깁니다.<br>${o.footer || ''}<br><span style="color:var(--pri-d)">데모: 아무것도 입력하지 않고 [로그인]을 눌러도 들어갑니다.</span></div>
+    </div></div>`;
+  }
+  onPaint(() => { if (o.autoSend) startTimer(); });
+  return `<div class="lgn"><div class="box">
+    <div class="top"><span class="logo">GAJOB<b>KOREA</b></span><span class="badge-dbga">DBGA</span></div>
+    <h1>휴대폰 인증</h1><div class="d">로그인할 때마다 등록된 휴대폰으로 인증합니다. 번호는 여기서 바꿀 수 없어요.</div>
+    <div class="phone"><span class="mut">등록된 휴대폰</span><b>${o.phone}</b></div>
+    ${fi('인증번호 6자리', `<div class="ig"><input class="inp" id="lg-code" maxlength="6" placeholder="인증번호 6자리" data-enter="lg-2"><button class="btn" data-a="lg-send" id="lg-send">${o.autoSend ? '재전송' : '인증번호 받기'}</button></div>`, { hint: `<span id="lg-tm" class="tm">${o.autoSend ? '남은 시간 3:00' : ''}</span>` })}
+    <button class="btn pri" data-a="lg-2">인증하고 시작</button>
+    <a class="back" data-a="lg-back">‹ 다른 계정으로 로그인</a>
+    <div class="ft">휴대폰 번호가 바뀌었거나 인증번호를 받을 수 없으면 ${o.contact || '관리자'}에게 문의하세요.<br><span style="color:var(--pri-d)">데모: 인증번호 없이 [인증하고 시작]을 눌러도 들어갑니다.</span></div>
+  </div></div>`;
+}
+function startTimer() {
+  clearInterval(_timer); let left = 180;
+  const code = $('#lg-code'); if (code) code.value = String(Math.floor(100000 + Math.random() * 899999));
+  const tick = () => { const t = $('#lg-tm'); if (!t) { clearInterval(_timer); return; } t.textContent = `남은 시간 ${Math.floor(left / 60)}:${pad(left % 60)} · 데모용 인증번호가 자동으로 채워졌습니다`; if (left-- <= 0) clearInterval(_timer); };
+  tick(); _timer = setInterval(tick, 1000);
+}
+Object.assign(ACT, {
+  'lg-role': el => { SES.role = el.dataset.v; render(); },
+  'lg-1': () => { SES.step = 'code'; render(); },
+  'lg-send': () => { startTimer(); toast('인증번호를 보냈습니다 (데모)'); },
+  'lg-back': () => { SES.step = 'id'; render(); },
+  'lg-2': () => { clearInterval(_timer); SES.logged = true; SES.step = 'id'; save(); const to = APP.afterLogin ? APP.afterLogin() : APP.home(); location.hash = '/' + to; render(); toast(`${esc(APP.me().name)}님, 반갑습니다`); }
+});
+
+/* ---------- 13. 시작 ---------- */
+function boot(app) {
+  APP = app;
+  document.title = app.title;
+  if (!store.load()) { D = app.seed(); D.__v = app.ver; }
+  if (!SES.role && app.defRole) SES.role = app.defRole;
+  render();
+}
+
+/* =========================================================
+   GA 회사(한빛GA) — 조직 관리자 · 설계사 더미 데이터 (of_data.js)
+   ========================================================= */
+const OF_STATUS = ['TA 전', '부재중', 'TA 완료', '방문상담', '계약완료', '상담종료'];
+const OF_STC = { 'TA 전': '', '부재중': 'o', 'TA 완료': 't', '방문상담': 'b', '계약완료': 'g', '상담종료': 'r' };
+const OF_KINDS = ['방문 상담', '전화', '계약', '기타'];
+const OF_RGROUPS = { '수도권': ['서울', '인천', '경기'], '부울경': ['부산', '울산', '경남'], '대전/세종/충청': ['대전', '세종', '충북', '충남'], '대구/경북': ['대구', '경북'], '강원': ['강원'], '광주/전남': ['광주', '전남'], '전북': ['전북'], '제주': ['제주'] };
+const OF_ASR = ['결번 · 없는 번호', '본인 아님', '상담 의사 없음', '중복 DB', '연령 조건 벗어남', '지역 조건 벗어남', '기타'];
+const ofStChip = s => chip(s, OF_STC[s] ?? '');
+const ofOrdChip = s => chip(s, { '신청': 'o', '입금 대기': 'o', '결제 완료': 'b', '반려': 'r', '취소': '', '종료': 'g' }[s] || '');
+const ofAsChip = s => chip(s, { '신청': 'o', '승인': 'g', '반려': 'r', 'AS 신청 취소': '' }[s] || '');
+const ofMemChip = s => chip(s, { '활동': 'g', '휴직': 'o', '정지': 'r', '해촉': '' }[s] || '');
+
+function ofSeed() {
+  const R = RNG(5150);
+  const orgs = [
+    ['O0', '한빛GA', '', '회사'], ['O1', '강남사업단', 'O0', '사업단'], ['O2', '강남1팀', 'O1', '팀'], ['O3', '강남2팀', 'O1', '팀'],
+    ['O4', '부산지점', 'O0', '지점'], ['O5', '부산1팀', 'O4', '팀'], ['O6', '부산2팀', 'O4', '팀'], ['O7', '대전지점', 'O0', '지점']
+  ].map(([id, name, parent, type], i) => ({ id, name, parent, type, phone: `02-${R.int(300, 899)}-${R.int(1000, 9999)}`, ord: i + 1, use: true, mgr: '' }));
+  const ranks = ['본부장', '지점장', '팀장', '과장', '대리', '주임', '사원'];
+  const mem = (id, name, role, org, rank, pos, status = '활동') => ({ id, loginId: 'HB' + (2400 + +id.slice(1)), name, role, org, rank, pos, status, phone: fakePhone(R), email: `hb${2400 + +id.slice(1)}@hanbit.example`, birth: `19${R.int(70, 98)}.${pad(R.int(1, 12))}.${pad(R.int(1, 28))}`, gender: R() < .5 ? '남' : '여', joinAt: ymd(addD(TODAY, -R.int(90, 2400))), last: randDT(R, 5), pwAt: ymd(addD(TODAY, -R.int(10, 120))), permSet: role === '설계사' ? '설계사 기본' : '조직 관리자 기본', alim: { assign: true, sched: true, as: true, buy: true }, hist: [] });
+  const members = [
+    mem('m0', '최관리', '조직 관리자', 'O0', '본부장', '회사 관리자'), mem('m1', '김민준', '설계사', 'O2', '대리', '팀원'),
+    mem('m2', '이서연', '설계사', 'O5', '과장', '팀원'), mem('m3', '박지훈', '조직 관리자', 'O1', '지점장', '사업단장'),
+    mem('m4', '정하은', '설계사', 'O2', '주임', '팀원'), mem('m5', '강도윤', '설계사', 'O2', '사원', '팀원'), mem('m6', '조수빈', '조직 관리자', 'O2', '팀장', '팀장'),
+    mem('m7', '윤현우', '설계사', 'O3', '대리', '팀원'), mem('m8', '장예린', '설계사', 'O3', '사원', '팀원', '휴직'), mem('m9', '임준서', '조직 관리자', 'O3', '팀장', '팀장'),
+    mem('m10', '한지민', '조직 관리자', 'O4', '지점장', '지점장'), mem('m11', '오성호', '설계사', 'O5', '대리', '팀원'), mem('m12', '서미경', '설계사', 'O5', '사원', '팀원', '정지'),
+    mem('m13', '신영수', '설계사', 'O6', '과장', '팀원'), mem('m14', '권정희', '조직 관리자', 'O6', '팀장', '팀장'), mem('m15', '황동현', '설계사', 'O6', '주임', '팀원'),
+    mem('m16', '안은정', '조직 관리자', 'O7', '지점장', '지점장'), mem('m17', '송태호', '설계사', 'O7', '대리', '팀원'), mem('m18', '류소영', '설계사', 'O7', '사원', '팀원'),
+    mem('m19', '홍재원', '설계사', 'O3', '사원', '팀원', '해촉'), mem('m20', '배혜진', '설계사', 'O2', '사원', '팀원')
+  ];
+  members.forEach(m => m.hist.push({ at: m.joinAt + ' 09:00', src: '계정', kind: '등록', item: '계정 생성', before: '', after: m.role, reason: '', by: '최관리 (조직 관리자)' }));
+  members.find(m => m.id === 'm8').hist.unshift({ at: randDT(R, 20), src: '계정', kind: '상태', item: '상태', before: '활동', after: '휴직', reason: '육아휴직', by: '최관리 (조직 관리자)' });
+  orgs.find(o => o.id === 'O0').mgr = 'm0'; orgs.find(o => o.id === 'O1').mgr = 'm3'; orgs.find(o => o.id === 'O2').mgr = 'm6'; orgs.find(o => o.id === 'O3').mgr = 'm9';
+  orgs.find(o => o.id === 'O4').mgr = 'm10'; orgs.find(o => o.id === 'O6').mgr = 'm14'; orgs.find(o => o.id === 'O7').mgr = 'm16';
+
+  const sups = [['스마트DB', '1234567890', '계약 중'], ['다온DB', '1198750021', '계약 중'], ['푸른라이프DB', '3128800451', '계약 중'], ['오름DB', '5048122901', '계약 전'], ['청담리서치', '2118712345', '동의 대기']];
+  const P = (code, name, sup, price, type, mode, regs, extra = {}) => Object.assign({ code, name, sup, price, type, mode, groups: mode === '권역' ? regs : [], sido: mode === '개별' ? regs : [], desc: `${type} 관심 고객 상담 DB`, inout: '인바운드', perm: '녹취', ages: ['30대', '40대'], path: '온라인 광고', fields: ['이름', '연락처', '지역', '생년월일', '성별'], feature: '최근 7일 이내 수집 · 본인 확인 통화 완료', min: 10, max: 300, sd: 1, ed: 3, days: '월~금 · 영업일만', as: '가능', asBase: '배분일', asDays: 7, asReasons: ['결번 · 없는 번호', '본인 아님', '중복 DB'], asDetail: '통화 녹취로 확인 가능한 경우만 인정', mat: '상품설명서.pdf' }, extra);
+  const products = [
+    P('P-1001', '보장분석 상담 DB', '스마트DB', 35000, '보장분석', '권역', ['수도권', '부울경']), P('P-1002', '실손 리모델링 DB', '스마트DB', 28000, '실손', '권역', ['수도권', '대전/세종/충청'], { ages: ['40대', '50대'] }),
+    P('P-1003', '태아보험 예비맘 DB', '스마트DB', 42000, '태아', '개별', ['서울', '경기', '인천', '부산'], { perm: '서면', ages: ['20대', '30대'] }),
+    P('P-2001', '암보험 리드 DB', '다온DB', 39000, '암보험', '권역', ['수도권', '대구/경북']), P('P-2002', '치아보험 DB', '다온DB', 18000, '치아', '권역', ['수도권', '부울경'], { as: '불가', asReason: '저단가 상품 — AS 제외' }),
+    P('P-3001', '운전자보험 아웃바운드 DB', '푸른라이프DB', 15000, '운전자', '권역', ['수도권', '광주/전남'], { inout: '아웃바운드' }), P('P-3002', '5060 건강보험 DB', '푸른라이프DB', 32000, '보장분석', '개별', ['서울', '부산', '대전'], { ages: ['50대', '60대 이상'] }),
+    P('P-4001', '종신보험 상담 DB', '오름DB', 45000, '보장분석', '권역', ['수도권']), P('P-5001', '간병보험 DB', '청담리서치', 30000, '보장분석', '권역', ['수도권', '부울경'])
+  ];
+  const fps = members.filter(m => m.status !== '해촉');
+  const dbs = []; let seq = 500;
+  for (let i = 0; i < 120; i++) {
+    const p = R.pick(products.slice(0, 7)); const regs = p.mode === '권역' ? p.groups.flatMap(g => OF_RGROUPS[g]) : p.sido;
+    const dt = randDT(R, 60); const d = parseD(dt); const no = `S-${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${String(seq++).padStart(4, '0')}`;
+    let owner = ''; let type = R.pick(['조직 구매', '조직 구매', '일괄 구매', '개인 구매']); let org = R.pick(['O1', 'O2', 'O3', 'O5', 'O6', 'O7']);
+    if (i < 34) owner = 'm1'; else if (R() < .7) owner = R.pick(fps.filter(m => m.id !== 'm0')).id;
+    if (owner) { org = members.find(m => m.id === owner).org; } if (type === '개인 구매' && !owner) type = '조직 구매';
+    const st = owner ? R.pick(OF_STATUS) : 'TA 전';
+    const hasVisit = owner && ['방문상담', 'TA 완료'].includes(st) && R() < .7;
+    const visit = hasVisit ? (() => { const v = addD(TODAY, R.int(-3, 12)); v.setHours(R.pick([10, 11, 14, 15, 16, 19]), R.pick([0, 30])); return ymdhm(v); })() : '';
+    const nm = fakeName(R);
+    const db = {
+      id: no, no, prod: p.code, sup: p.sup, region: R.pick(regs), name: nm, phone: fakePhone(R), birth: `19${R.int(62, 99)}.${pad(R.int(1, 12))}.${pad(R.int(1, 28))}`, gender: R() < .5 ? '남' : '여', addr: R.pick(['서울 강남구', '서울 송파구', '경기 성남시', '부산 해운대구', '인천 연수구', '대전 서구']) + ' ' + R.int(1, 300) + '번길',
+      type, kind: '최초', order: 'O-' + no.slice(2, 8) + '-0' + R.int(10, 40), supplyAt: dt, assignAt: owner ? ymdhm(addD(d, R.int(0, 2))) : '', org, owner, status: st, consultAt: owner && st !== 'TA 전' ? ymdhm(addD(d, R.int(1, 5))) : '', visit,
+      as: '', asNo: p.as === '불가', asDue: ymd(addD(d, p.asDays)) + ' 23:59', editReq: [], memo: '',
+      cons: [], files: [{ id: uid('f'), kind: '녹취', name: `${nm}${'0000'}.m4a`, size: 2900 * 1024, from: '공급업체', at: dt, dur: 180 }], hist: [{ at: dt, kind: '공급·등록', item: '조직 공급', before: '', after: members.find(m => m.id === 'm0') && orgs.find(o => o.id === org).name, by: p.sup + ' (공급업체)' }]
+    };
+    db.files[0].name = `${nm}${db.phone.slice(-4)}.m4a`;
+    if (owner) db.hist.unshift({ at: db.assignAt, kind: '담당·배정', item: '배정', before: '미배정', after: members.find(m => m.id === owner).name, by: '최관리 (조직 관리자)' });
+    if (st !== 'TA 전') { db.cons.push({ at: db.consultAt, status: st, memo: R.pick(['고객 부재 — 저녁 재통화', '보장분석 자료 요청', '방문 상담 일정 잡음', '기존 보험 정리 원함', '배우자와 상의 후 연락 준다고 함']), by: members.find(m => m.id === owner).name }); db.hist.unshift({ at: db.consultAt, kind: '상담상태', item: '상담 상태', before: 'TA 전', after: st, by: members.find(m => m.id === owner).name }); }
+    dbs.push(db);
+  }
+  // 직접 등록 고객 몇 건
+  for (let i = 0; i < 4; i++) { const nm = fakeName(R); const dt = randDT(R, 20); dbs.push({ id: 'L-' + (9100 + i), no: 'L-' + (9100 + i), prod: '', sup: '', region: '서울', name: nm, phone: fakePhone(R), birth: '', gender: '', addr: '', type: '직접 등록', kind: '', order: '', supplyAt: dt, assignAt: dt, org: 'O2', owner: 'm1', status: R.pick(OF_STATUS), consultAt: '', visit: '', as: '', asNo: true, asDue: '', editReq: [], memo: '지인 소개', cons: [], files: [], hist: [{ at: dt, kind: '공급·등록', item: '직접 등록', before: '', after: '김민준', by: '김민준 (설계사)' }] }); }
+  // 수정 요청 대기
+  [dbs[2], dbs[5], dbs[40], dbs[60]].forEach(db => db.editReq.push({ id: uid('e'), at: randDT(R, 2), sup: db.sup, items: [{ k: 'phone', l: '연락처', cur: db.phone, nv: fakePhone(R) }], reason: '입력 오류', memo: '고객 번호 정정 요청드립니다' }));
+  // 일정
+  const sch = [];
+  dbs.filter(d => d.visit).forEach(d => sch.push({ id: uid('s'), owner: d.owner, db: d.id, kind: '방문 상담', date: d.visit.slice(0, 10), time: d.visit.slice(11), end: '', place: d.addr, src: R() < .4 ? '공급업체 확정' : 'DB 일정', status: d.visit < nowStr() ? '완료' : '예정', memo: '' }));
+  for (let i = 0; i < 10; i++) { const dd = addD(TODAY, R.int(-4, 10)); sch.push({ id: uid('s'), owner: R() < .6 ? 'm1' : 'm0', db: '', kind: R.pick(['전화', '기타', '계약']), date: ymd(dd), time: R.pick(['09:30', '13:00', '17:00']), end: '', place: R.pick(['사무실', '카페', '고객 자택']), src: '직접 등록', status: '예정', memo: R.pick(['팀 회의', '보험 교육', '계약서 서명', '고객 재통화']) }); }
+  // 주문
+  const orders = []; const ordSt = ['신청', '입금 대기', '결제 완료', '결제 완료', '반려', '취소', '종료', '종료'];
+  for (let i = 0; i < 24; i++) {
+    const p = R.pick(products.slice(0, 7)); const dt = randDT(R, 45); const d = parseD(dt); const st = R.pick(ordSt);
+    const bt = i < 9 ? '개인 구매' : R() < .6 ? '조직 구매' : '일괄 구매';
+    const buyer = bt === '개인 구매' ? (i < 6 ? 'm1' : R.pick(['m2', 'm4', 'm7'])) : 'm0';
+    const regs = p.mode === '권역' ? [p.groups[0]] : [p.sido[0]]; const qty = R.pick([10, 20, 30]);
+    const conf = ['신청', '반려', '취소'].includes(st) ? 0 : qty; const fd = st === '종료' ? conf : st === '결제 완료' ? Math.floor(conf * R.pick([0, .4, .7])) : 0;
+    orders.push({
+      id: `O-${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-0${10 + i}`, at: dt, buyType: bt, buyer, org: bt === '개인 구매' ? members.find(m => m.id === buyer).org : R.pick(['O1', 'O2', 'O4']), prod: p.code, sup: p.sup, price: p.price,
+      req: regs.map(r => ({ r, qty })), appr: conf ? regs.map(r => ({ r, qty: conf })) : null, status: st, stAt: ymdhm(addD(d, 1)), payDue: conf ? ymd(addD(d, 4)) : '', bank: conf ? '국민은행 123401-04-567890 (주)' + p.sup : '',
+      rej: st === '반려' ? '재고 부족 — 해당 권역 재고가 부족합니다' : '', led: { confirmed: conf, canceled: 0, firstDone: fd, asConfirmed: st === '결제 완료' && R() < .3 ? 1 : 0, asDone: 0 }, memo: R() < .3 ? '평일 오전 공급 희망' : '',
+      plan: bt === '일괄 구매' ? [{ m: 'm1', qty: qty / 2 }, { m: 'm4', qty: qty / 2 }] : null,
+      hist: [{ at: dt, what: '구매 신청', by: members.find(m => m.id === buyer).name }].concat(conf ? [{ at: ymdhm(addD(d, 1)), what: '공급업체 승인', by: p.sup }] : [])
+    });
+  }
+  // AS
+  const asr = []; const owned = dbs.filter(d => d.owner && d.prod && !d.asNo);
+  for (let i = 0; i < 14; i++) {
+    const db = owned[i * 4 % owned.length]; const st = i < 5 ? '신청' : i < 9 ? '승인' : i < 12 ? '반려' : 'AS 신청 취소'; const dt = randDT(R, 12);
+    db.as = st === 'AS 신청 취소' ? '' : st;
+    asr.push({ id: 'AS-' + (26100 + i), db: db.id, reason: R.pick(OF_ASR), desc: '3회 이상 통화 시도 — 결번 안내 멘트', replace: R() < .5 ? '조직' : '본인', round: i % 6 === 0 ? 2 : 1, status: st, at: dt, by: db.owner, ownerAt: db.owner, late: i === 3, files: R.int(1, 3),
+      result: st === '승인' ? { at: ymdhm(addD(parseD(dt), 1)), opinion: '증빙 확인 — 승인', by: db.sup } : st === '반려' ? { at: ymdhm(addD(parseD(dt), 1)), opinion: '통화 연결 확인됨 — 결번 아님', by: db.sup } : null });
+  }
+  const notis = {
+    fp: [{ id: 'f1', t: 'DB 3건 배정 받음', s: '보장분석 상담 DB', at: randDT(R, 0), go: 'fp-db', read: false }, { id: 'f2', t: 'DB 수정 요청 1건', s: '스마트DB — 연락처', at: randDT(R, 0), go: 'fp-db', read: false }, { id: 'f3', t: 'AS 심사 결과 — 승인', s: '실손 리모델링 DB', at: randDT(R, 1), go: 'fp-as', read: true }, { id: 'f4', t: '구매 처리 결과 — 승인', s: '입금 안내 확인', at: randDT(R, 2), go: 'fp-orders', read: true }],
+    org: [{ id: 'g1', t: '보장분석 상담 DB 10건 입고 — 미배정', s: '스마트DB', at: randDT(R, 0), go: 'org-db-un', read: false }, { id: 'g2', t: '구매 승인 — 입금 대기', s: '실손 리모델링 DB', at: randDT(R, 0), go: 'org-orders', read: false }, { id: 'g3', t: 'AS 반려 1건', s: '암보험 리드 DB', at: randDT(R, 1), go: 'org-as', read: false }, { id: 'g4', t: '청담리서치 계약 신청', s: '', at: randDT(R, 2), go: 'org-contracts', read: true }]
+  };
+  const contracts = sups.map(([name, biz, st], i) => ({ id: 'K' + i, sup: name, biz, st, no: st === '계약 전' ? '' : 'CT-' + (2600 + i * 7), start: st === '계약 중' ? ymd(addD(TODAY, -R.int(60, 300))) : st === '동의 대기' ? ymd(addD(TODAY, 3)) : '', end: '', dir: st === '동의 대기' ? '받음' : '보냄', memo: '', hist: st === '계약 전' ? [] : [{ at: randDT(R, 90), what: st === '동의 대기' ? '공급업체가 계약 신청' : '계약 성립', by: name }] }));
+  contracts.push({ id: 'K9', sup: '새길DB', biz: '1168820045', st: '계약 전', no: '', start: '', end: '', dir: '', memo: '', hist: [] });
+  const orgHist = [{ at: randDT(R, 30), org: '대전지점', kind: '추가', item: '조직', before: '', after: '대전지점', by: '최관리' }, { at: randDT(R, 20), org: '강남2팀', kind: '수정', item: '연락처', before: '02-555-0000', after: orgs[3].phone, by: '박지훈' }, { at: randDT(R, 8), org: '부산1팀', kind: '관리자', item: '조직 관리자', before: '—', after: '한지민', by: '최관리' }];
+  const permSets = [
+    { id: 'ps1', role: '설계사', name: '설계사 기본', def: true, funcs: ['DB 구매', 'DB 관리', '일정', 'AS'], at: ymd(addD(TODAY, -40)) },
+    { id: 'ps2', role: '설계사', name: '신입 설계사', def: false, funcs: ['DB 관리', '일정'], at: ymd(addD(TODAY, -12)) },
+    { id: 'ps3', role: '조직 관리자', name: '조직 관리자 기본', def: true, funcs: ['DB 구매', 'DB 관리', '배정 · 회수', '조직원 관리', '조직 관리', 'AS 현황'], at: ymd(addD(TODAY, -40)) },
+    { id: 'ps4', role: '조직 관리자', name: '팀장 (구매 제외)', def: false, funcs: ['DB 관리', '배정 · 회수', '조직원 관리', 'AS 현황'], at: ymd(addD(TODAY, -5)) }
+  ];
+  const codes = [
+    { id: 'CONSULT', name: '상담 상태', lock: true, vals: OF_STATUS.map((n, i) => ({ code: ['BEFORE_TA', 'ABSENT', 'TA_DONE', 'VISIT', 'CONTRACT', 'CLOSED'][i], name: n, ord: i + 1, use: true, mine: false })) },
+    { id: 'SCHED_ST', name: '일정 상태', lock: true, vals: ['예정', '완료', '변경', '취소'].map((n, i) => ({ code: ['PLAN', 'DONE', 'CHANGED', 'CANCELED'][i], name: n, ord: i + 1, use: true, mine: false })) },
+    { id: 'RANK', name: '직급', lock: false, vals: ranks.map((n, i) => ({ code: 'R' + (i + 1), name: n, ord: i + 1, use: true, mine: i > 4 })) },
+    { id: 'POS', name: '직책', lock: false, vals: ['회사 관리자', '사업단장', '지점장', '팀장', '팀원'].map((n, i) => ({ code: 'P' + (i + 1), name: n, ord: i + 1, use: true, mine: false })) },
+    { id: 'SCHED_KIND', name: '일정 종류', lock: false, vals: OF_KINDS.map((n, i) => ({ code: 'K' + (i + 1), name: n, ord: i + 1, use: true, mine: false })) },
+    { id: 'RESULT', name: '상담 결과', lock: false, vals: ['청약 진행', '추가 상담', '거절'].map((n, i) => ({ code: 'S' + (i + 1), name: n, ord: i + 1, use: true, mine: true })) }
+  ];
+  const company = { name: '한빛GA', biz: '1290012345', reg: '2012-0345-77', addr: '서울 강남구 테헤란로 421 한빛빌딩 8층', phone: '02-555-1234', admins: ['m0'] };
+  const denied = [{ at: randDT(R, 3), who: '강도윤', func: '조직원 관리', reason: '권한 세트에 없음' }, { at: randDT(R, 6), who: '윤현우', func: 'DB 배정', reason: '관리 범위 밖 조직' }];
+  return { orgs, members, products, dbs, sch, orders, asr, notis, contracts, orgHist, permSets, codes, company, denied, audit: [], sups };
+}
+
+/* =========================================================
+   DB 구매 (설계사 FP-02~05 · 조직 관리자 ORG-02~08) — of_buy.js
+   ========================================================= */
+const isOrg = () => SES.role === 'org';
+const MEID = () => isOrg() ? 'm0' : 'm1';
+const ME = () => D.members.find(m => m.id === MEID());
+const mem = id => D.members.find(m => m.id === id);
+const mName = id => (mem(id) || {}).name || '—';
+const oName = id => (D.orgs.find(o => o.id === id) || {}).name || '—';
+const ofProd = c => D.products.find(p => p.code === c) || { name: c ? c : '직접 등록 고객', code: c, sup: '' };
+const ctOf = sup => (D.contracts.find(k => k.sup === sup) || {}).st || '계약 전';
+const PR = () => isOrg() ? 'org-' : 'fp-';
+const ofRegs = p => p.mode === '권역' ? p.groups.flatMap(g => OF_RGROUPS[g]) : p.sido;
+const ofRegLabel = p => p.mode === '권역' ? `${p.groups.join(' · ')} <span class="mut">(권역)</span>` : `${p.sido.join(' · ')} <span class="mut">(개별 지역)</span>`;
+const byLabel = () => `${ME().name} (${isOrg() ? '조직 관리자' : '설계사'})`;
+/* 관리 범위: 회사 관리자 = 전체 조직 */
+const scopeOrgs = () => D.orgs.filter(o => o.use).map(o => o.id);
+const subOrgs = id => [id, ...D.orgs.filter(o => o.parent === id).flatMap(o => subOrgs(o.id))];
+
+/* ---------- 상품 목록 ---------- */
+function ofProducts() {
+  return {
+    t: 'DB 구매 — 상품 목록', s: '계약한 공급업체의 판매 중 상품입니다. 상품을 눌러 조건을 보고 구매를 신청하세요.',
+    a: btn(`${isOrg() ? '구매 · 공급 현황' : '내 구매 · 공급 현황'} ${ic('chev')}`, 'go', `data-to="${PR()}orders"`),
+    b: LIST(PR() + 'prod', {
+      rows: D.products,
+      filters: [{ k: 'sup', l: '공급업체', opts: [...new Set(D.products.map(p => p.sup))] }, { k: 'inout', l: '유입', opts: ['인바운드', '아웃바운드'] }, { k: 'sido', l: '판매 지역', opts: SIDO, fn: (r, v) => ofRegs(r).includes(v) }],
+      search: { ph: '상품 · 간단 설명 · 공급업체 · 상품코드', keys: ['name', 'desc', 'sup', 'code'] },
+      click: r => `data-a="go" data-to="${PR()}product/${r.code}"`,
+      cols: [
+        { k: 'code', l: '상품코드', r: r => `<span class="mut">${r.code}</span>` }, { k: 'name', l: '상품명', r: r => `<b>${esc(r.name)}</b><div class="mut" style="font-size:11.5px">${esc(r.desc)}</div>` },
+        { k: 'sup', l: '공급업체' }, { k: 'ct', l: '계약 상태', sv: r => ctOf(r.sup), r: r => spCtChip2(ctOf(r.sup)) }, { k: 'inout', l: '유입' }, { k: 'ages', l: '주요 연령대', sort: false, r: r => r.ages.join(', ') },
+        { k: 'reg', l: '판매 지역', sort: false, r: r => ofRegLabel(r) }, { k: 'price', l: '단가', al: 'r', r: r => won(r.price) }, { k: 'as', l: 'AS', r: r => r.as === '불가' ? chip('AS 불가', 'r') : chip('가능', 'g') }
+      ]
+    })
+  };
+}
+const spCtChip2 = s => chip(s, { '계약 중': 'g', '동의 대기': 'o', '신청 중': 'b', '계약 전': 'ln' }[s] || '');
+
+/* ---------- 상품 상세 · 구매 신청 (설계사) / 상품 상세 (조직) ---------- */
+function ofProduct(code) {
+  const p = ofProd(code); const ct = ctOf(p.sup); const can = ct === '계약 중';
+  const k = 'buy-' + code; UI.tmp[k] = UI.tmp[k] || { reg: '', qty: p.min, memo: '' }; const f = UI.tmp[k];
+  const regOpts = p.mode === '권역' ? p.groups : p.sido;
+  return {
+    menu: PR() + 'products', crumb: [isOrg() ? '조직 관리 Portal' : '설계사 Portal', 'DB 구매', '상품 상세'],
+    t: esc(p.name), s: `${p.code} · ${esc(p.sup)} · ${spCtChip2(ct)}`,
+    a: btn(`${ic('back')} 상품 목록`, 'go', `data-to="${PR()}products"`) + btn(`구매 · 공급 현황 ${ic('chev')}`, 'go', `data-to="${PR()}orders"`),
+    b: `<div class="split w"><div><div class="card p"><h3>상품 설명</h3>${kv([['간단 설명', esc(p.desc)], ['공급업체', esc(p.sup)], ['DB 유형', p.type], ['유입', p.inout], ['마케팅 동의', '확보'], ['동의 방식', p.perm], ['주요 연령대', p.ages.join(', ')], ['수집 경로', p.path], ['제공 고객정보', p.fields.join(', ')], ['DB 특징', esc(p.feature)], ['첨부파일', `<a data-a="of-dl" data-n="${p.mat}">${ic('down')} ${p.mat}</a>`]])}</div>
+      <div class="card p mt12"><h3>판매 · 공급 조건</h3>${kv([['판매 지역', ofRegLabel(p)], ['포함 지역', ofRegs(p).join(', ')], ['단가', won(p.price) + ' / 건'], ['구매 수량', `${p.min}건 ~ ${p.max ? p.max + '건' : '제한 없음'}`], ['예상 공급', `입금 완료일부터 ${p.sd}~${p.ed}일`], ['공급 요일', p.days]])}</div>
+      <div class="card p mt12"><h3>AS 조건</h3>${p.as === '불가' ? `<div class="note r">AS 불가 상품 — ${esc(p.asReason || '')}</div>` : kv([['AS 기간', `${p.asBase} 기준 ${p.asDays}일 (공급일 다음 날부터)`], ['인정 사유', p.asReasons.join(', ')], ['상세 조건', esc(p.asDetail)]])}</div></div>
+      <div><div class="card p" style="position:sticky;top:78px"><h3>${ic('cart')} 구매 신청</h3>
+      ${!can ? `<div class="note o">이 공급업체와 계약 중이 아니라 구매할 수 없어요 (${ct}).${isOrg() ? ' 회사 관리자는 <a data-a="go" data-to="org-contracts">공급업체 계약</a>에서 신청할 수 있어요.' : ''}</div>` : isOrg() ? `
+        <div class="tx2 mb12" style="font-size:12.5px">단가 ${won(p.price)} · 주문 합계 ${p.min}~${p.max || '∞'}건</div>
+        <button class="btn pri" style="width:100%" data-a="go" data-to="org-buy/${p.code}">조직 구매 신청</button>
+        <div class="mut mt8" style="font-size:12px">조직으로 입고 → 미배정으로 들어오고 DB 관리에서 직접 배정해요.</div>
+        <button class="btn out mt16" style="width:100%" data-a="go" data-to="org-bulk/${p.code}">일괄 구매 신청</button>
+        <div class="mut mt8" style="font-size:12px">조직원별 수량을 정해 한 번에 신청 — 입고 뒤 계획대로 배정해요.</div>` : `
+        ${fi(p.mode === '권역' ? '구매 권역' : '구매 지역', `<div class="chips">${regOpts.map(r => `<span class="tg ${f.reg === r ? 'on' : ''}" data-a="by-reg" data-k="${k}" data-v="${r}">${r}</span>`).join('')}</div>`, { req: 1, hint: p.mode === '권역' ? '권역 안 어느 지역 DB든 공급돼요' : '' })}
+        ${fi('수량', `<input class="inp" type="number" id="by-qty" data-in="by-qty" data-k="${k}" value="${f.qty}" min="${p.min}" ${p.max ? `max="${p.max}"` : ''}>`, { req: 1, hint: `${p.min}~${p.max || '∞'}건` })}
+        ${fi('요청 메모', `<input class="inp" id="by-memo" data-in="by-memo" data-k="${k}" value="${esc(f.memo)}" placeholder="선택">`)}
+        <div class="row sb2 mb12" style="font-size:14px"><span>예상 금액</span><b>${won((+f.qty || 0) * p.price)}</b></div>
+        <button class="btn pri" style="width:100%" data-a="by-ok" data-k="${k}" data-c="${p.code}">구매 신청</button>
+        <div class="mut mt8" style="font-size:12px">공급업체가 승인하면 입금 안내가 와요. 입금 전에는 취소할 수 있어요.</div>`}</div></div></div>`
+  };
+}
+function ofNewOrder(p, buyType, org, req, memo, plan) {
+  const d = new Date(); const no = `O-${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-0${50 + D.orders.length}`;
+  const o = { id: no, at: nowStr(), buyType, buyer: MEID(), org, prod: p.code, sup: p.sup, price: p.price, req, appr: null, status: '신청', stAt: nowStr(), payDue: '', bank: '', rej: '', led: { confirmed: 0, canceled: 0, firstDone: 0, asConfirmed: 0, asDone: 0 }, memo, plan, hist: [{ at: nowStr(), what: '구매 신청', by: ME().name }] };
+  D.orders.unshift(o); save(); return o;
+}
+Object.assign(ACT, {
+  'of-dl': el => fakeDownload(el.dataset.n, '소개자료 (데모)'),
+  'by-reg': el => { UI.tmp[el.dataset.k].reg = el.dataset.v; rerender(); },
+  'by-qty': el => { UI.tmp[el.dataset.k].qty = el.value; rerender(); },
+  'by-memo': el => { UI.tmp[el.dataset.k].memo = el.value; },
+  'by-ok': el => {
+    const f = UI.tmp[el.dataset.k], p = ofProd(el.dataset.c); const q = Math.floor(+f.qty);
+    if (!f.reg) { err('구매 지역을 골라 주세요'); return; } if (!(q >= p.min) || (p.max && q > p.max)) { err(`수량은 ${p.min}~${p.max || '∞'}건이에요`); return; }
+    confirmBox({ title: '구매 신청', msg: `${p.name}\n${f.reg} · ${q}건 · ${won(q * p.price)}\n\n신청할까요?`, ok: '신청', onOk: () => { const o = ofNewOrder(p, '개인 구매', ME().org, [{ r: f.reg, qty: q }], f.memo); delete UI.tmp[el.dataset.k]; toast(`${o.id} 신청했습니다 — 공급업체 승인을 기다려요`, { next: { l: '내 구매 · 공급 현황', to: 'fp-orders' } }); go('fp-orders'); } });
+  }
+});
+
+/* ---------- ORG-04 조직 구매 ---------- */
+function ofOrgBuy(code) {
+  const p = ofProd(code); const k = 'ob-' + code; UI.tmp[k] = UI.tmp[k] || { org: '', reg: '', qty: p.min, memo: '' }; const f = UI.tmp[k];
+  return {
+    menu: 'org-products', crumb: ['조직 관리 Portal', 'DB 구매', '구매 신청 — 조직 구매'],
+    t: '구매 신청 — 조직 구매', s: '구매자 · 공급 귀속은 조직입니다. 입고된 DB는 미배정으로 들어오고 DB 관리에서 직접 배정해요.',
+    a: btn(`${ic('back')} 상품 상세`, 'go', `data-to="org-product/${code}"`),
+    b: `<div class="card p mb12">${kv([['상품', `<b>${esc(p.name)}</b> <span class="mut">${p.code} · ${p.sup}</span>`], ['단가', won(p.price)], ['수량', `${p.min}~${p.max || '∞'}건`], ['판매 지역', ofRegLabel(p)]])}</div>
+    <div class="card p" style="max-width:720px">
+      ${fi('입고 조직', `<select class="inp" data-ch="ob-set" data-k="${k}" data-f="org"><option value="">선택</option>${scopeOrgs().map(id => `<option value="${id}" ${f.org === id ? 'selected' : ''}>${oName(id)}</option>`).join('')}</select>`, { req: 1, hint: '내 관리 범위 안 · 사용 중 조직' })}
+      ${fi(p.mode === '권역' ? '구매 권역' : '구매 지역', `<div class="chips">${(p.mode === '권역' ? p.groups : p.sido).map(r => `<span class="tg ${f.reg === r ? 'on' : ''}" data-a="ob-reg" data-k="${k}" data-v="${r}">${r}</span>`).join('')}</div>`, { req: 1 })}
+      <div class="grid2">${fi('수량', `<input class="inp" type="number" id="ob-q" data-in="ob-q" data-k="${k}" value="${f.qty}">`, { req: 1 })}${fi('요청 메모', `<input class="inp" id="ob-m" data-in="ob-m" data-k="${k}" value="${esc(f.memo)}">`)}</div>
+      <div class="row sb2"><span>예상 금액 <b>${won((+f.qty || 0) * p.price)}</b></span><button class="btn pri" data-a="ob-ok" data-k="${k}" data-c="${code}">구매 신청</button></div></div>`
+  };
+}
+Object.assign(ACT, {
+  'ob-set': el => { UI.tmp[el.dataset.k][el.dataset.f] = el.value; },
+  'ob-reg': el => { UI.tmp[el.dataset.k].reg = el.dataset.v; rerender(); },
+  'ob-q': el => { UI.tmp[el.dataset.k].qty = el.value; rerender(); },
+  'ob-m': el => { UI.tmp[el.dataset.k].memo = el.value; },
+  'ob-ok': el => {
+    const f = UI.tmp[el.dataset.k], p = ofProd(el.dataset.c), q = Math.floor(+f.qty);
+    if (!f.org) { err('입고 조직을 골라 주세요'); return; } if (!f.reg) { err('구매 지역을 골라 주세요'); return; } if (!(q >= p.min) || (p.max && q > p.max)) { err(`수량은 ${p.min}~${p.max || '∞'}건이에요`); return; }
+    const o = ofNewOrder(p, '조직 구매', f.org, [{ r: f.reg, qty: q }], f.memo); delete UI.tmp[el.dataset.k];
+    toast(`${o.id} 조직 구매를 신청했습니다`, { next: { l: '구매 · 공급 현황', to: 'org-orders' } }); go('org-orders');
+  }
+});
+
+/* ---------- ORG-05 일괄 구매 + ORG-06 조직원 추가 표 ---------- */
+function ofOrgBulk(code) {
+  const p = ofProd(code); const k = 'bk-' + code; UI.tmp[k] = UI.tmp[k] || { reg: '', rows: [], q: '', org: '' }; const f = UI.tmp[k];
+  const tot = f.rows.reduce((a, r) => a + (+r.qty || 0), 0);
+  const cand = D.members.filter(m => (!f.org || subOrgs(f.org).includes(m.org)) && (!f.q || m.name.includes(f.q) || m.loginId.includes(f.q.toUpperCase())));
+  return {
+    menu: 'org-products', crumb: ['조직 관리 Portal', 'DB 구매', '구매 신청 — 일괄 구매'],
+    t: '구매 신청 — 일괄 구매', s: '조직원별 수량을 정해 한 번에 신청합니다. 입고되면 이 계획대로 설계사 지정 후보에 먼저 나와요.',
+    a: btn(`${ic('back')} 상품 상세`, 'go', `data-to="org-product/${code}"`),
+    b: `<div class="card p mb12">${kv([['상품', `<b>${esc(p.name)}</b> <span class="mut">${p.code} · ${p.sup}</span>`], ['단가', won(p.price)], ['수량 (주문 합계)', `${p.min}~${p.max || '∞'}건`]])}</div>
+    <div class="card p mb12">${fi('일괄 지역 선택', `<div class="chips">${(p.mode === '권역' ? p.groups : p.sido).map(r => `<span class="tg ${f.reg === r ? 'on' : ''}" data-a="bk-reg" data-k="${k}" data-v="${r}">${r}</span>`).join('')}</div>`, { req: 1 })}
+      <h3 class="mt12">일괄 구매 목록 <span class="mut" style="font-size:12px;font-weight:500">${f.rows.length}명 · 합계 ${tot}건 · ${won(tot * p.price)}</span></h3>
+      <table class="tb mini"><thead><tr><th>이름</th><th>사번</th><th>소속</th><th>상태</th><th>수량</th><th></th></tr></thead><tbody>
+      ${f.rows.length ? f.rows.map((r, i) => { const m = mem(r.m); return `<tr><td><b>${m.name}</b></td><td class="mut">${m.loginId}</td><td>${oName(m.org)}</td><td>${ofMemChip(m.status)}</td><td><input class="inp sm" style="width:90px" type="number" id="bq-${i}" data-in="bk-q" data-k="${k}" data-i="${i}" value="${r.qty}"></td><td><a class="red" data-a="bk-rm" data-k="${k}" data-i="${i}">빼기</a></td></tr>`; }).join('') : '<tr><td colspan="6"><div class="empty" style="padding:18px">아래 조직원 표에서 [추가]로 넣어 주세요</div></td></tr>'}</tbody></table>
+      <div class="row mt12" style="justify-content:flex-end"><button class="btn pri" data-a="bk-ok" data-k="${k}" data-c="${code}">일괄 구매 신청</button></div></div>
+    <div class="card p"><h3>조직원 추가 <span class="mut" style="font-size:12px;font-weight:500">ORG-06 · 해촉은 넣을 수 없음 · 휴직 · 정지는 신청 뒤 경고</span></h3>
+      <div class="fr"><select class="fsel" data-ch="bk-org" data-k="${k}"><option value="">소속 조직: 전체</option>${scopeOrgs().map(id => `<option value="${id}" ${f.org === id ? 'selected' : ''}>소속 조직: ${oName(id)}</option>`).join('')}</select>
+      <label class="srch">${ic('search')}<input id="bk-q" data-in="bk-search" data-k="${k}" value="${esc(f.q)}" placeholder="이름 · 사번"></label></div>
+      <div class="tbl-wrap" style="max-height:320px"><table class="tb mini"><thead><tr><th>이름</th><th>사번</th><th>역할</th><th>소속</th><th>직급</th><th>직책</th><th>상태</th><th></th></tr></thead><tbody>
+      ${cand.map(m => { const added = f.rows.some(r => r.m === m.id); return `<tr><td><b>${m.name}</b></td><td class="mut">${m.loginId}</td><td>${m.role}</td><td>${oName(m.org)}</td><td>${m.rank}</td><td>${m.pos}</td><td>${ofMemChip(m.status)}</td><td class="r">${m.status === '해촉' ? '<span class="mut">추가 불가</span>' : added ? chip('추가됨', 't') : btn('추가', 'bk-add', `data-k="${k}" data-m="${m.id}"`, 'xs out')}</td></tr>`; }).join('')}</tbody></table></div></div>`
+  };
+}
+Object.assign(ACT, {
+  'bk-reg': el => { UI.tmp[el.dataset.k].reg = el.dataset.v; rerender(); },
+  'bk-q': el => { UI.tmp[el.dataset.k].rows[+el.dataset.i].qty = el.value; },
+  'bk-rm': el => { UI.tmp[el.dataset.k].rows.splice(+el.dataset.i, 1); rerender(); },
+  'bk-org': el => { UI.tmp[el.dataset.k].org = el.value; rerender(); },
+  'bk-search': el => { UI.tmp[el.dataset.k].q = el.value; rerender(); },
+  'bk-add': el => { UI.tmp[el.dataset.k].rows.push({ m: el.dataset.m, qty: 10 }); rerender(); },
+  'bk-ok': el => {
+    const f = UI.tmp[el.dataset.k], p = ofProd(el.dataset.c); const tot = f.rows.reduce((a, r) => a + Math.floor(+r.qty || 0), 0);
+    if (!f.reg) { err('지역을 골라 주세요'); return; } if (!f.rows.length) { err('조직원을 한 명 이상 추가해 주세요'); return; }
+    if (f.rows.some(r => !(+r.qty > 0))) { err('조직원마다 수량을 1건 이상 넣어 주세요'); return; }
+    if (tot < p.min || (p.max && tot > p.max)) { err(`주문 합계는 ${p.min}~${p.max || '∞'}건이에요 (지금 ${tot}건)`); return; }
+    const warn = f.rows.map(r => mem(r.m)).filter(m => ['휴직', '정지'].includes(m.status));
+    const doIt = () => { const o = ofNewOrder(p, '일괄 구매', ME().org, [{ r: f.reg, qty: tot }], '', f.rows.map(r => ({ m: r.m, qty: +r.qty }))); delete UI.tmp[el.dataset.k]; toast(`${o.id} 일괄 구매를 신청했습니다 (${f.rows.length}명 · ${tot}건)`, { next: { l: '구매 · 공급 현황', to: 'org-orders' } }); go('org-orders'); };
+    if (warn.length) confirmBox({ title: '확인', msg: `${warn.map(m => `${m.name}(${m.status})`).join(', ')}이(가) 포함돼 있어요.\n그래도 신청할까요?`, ok: '신청', onOk: doIt }); else doIt();
+  }
+});
+
+/* ---------- 구매 · 공급 현황 (FP-04 / ORG-07) + 주문 상세 (FP-05 / ORG-08) ---------- */
+const oQty = o => o.req.reduce((a, b) => a + b.qty, 0);
+function ofOrders() {
+  const rows = isOrg() ? D.orders : D.orders.filter(o => o.buyer === 'm1' || (o.plan && o.plan.some(x => x.m === 'm1')));
+  return {
+    t: isOrg() ? '구매 · 공급 현황' : '내 구매 · 공급 현황', s: '주문 상태와 결제 상태는 하나의 "상태"로 봅니다. 취소는 신청 · 입금 대기일 때만 할 수 있어요.',
+    a: btn(`${ic('back')} 상품 목록`, 'go', `data-to="${PR()}products"`),
+    b: LIST(PR() + 'ord', {
+      rows, cards: ['전체', '신청', '입금 대기', '결제 완료', '반려', '취소', '종료'].map(s => ({ k: s, l: s, fn: s === '전체' ? null : r => r.status === s })),
+      filters: isOrg() ? [{ k: 'buyType', l: '구매 방식', opts: ['조직 구매', '일괄 구매', '개인 구매'] }] : [],
+      date: { f: 'at', def: 'all', l: '신청일' }, search: { ph: '주문번호 · 상품 · 공급업체' + (isOrg() ? ' · 구매자' : ''), keys: ['id', 'sup', r => ofProd(r.prod).name, r => mName(r.buyer)] }, defSort: { k: 'at', d: -1 },
+      click: r => `data-a="oo-open" data-id="${r.id}"`,
+      cols: [
+        { k: 'at', l: '신청일시', r: r => `${r.at}<div class="mut" style="font-size:11px">${r.id}</div>` }, { k: 'prod', l: '상품', r: r => `<b>${esc(ofProd(r.prod).name)}</b><div class="mut" style="font-size:11px">${esc(r.sup)}</div>` },
+        { k: 'buyType', l: '구매 방식', r: r => chip(r.buyType, r.buyType === '개인 구매' ? 'ln' : 't') }, ...(isOrg() ? [{ k: 'buyer', l: '구매자 · 소속', r: r => `${mName(r.buyer)}<div class="mut" style="font-size:11px">${oName(r.org)}</div>` }] : []),
+        { k: 'reg', l: '지역', sort: false, r: r => r.req.map(x => x.r).join(', ') }, { k: 'qty', l: '수량', al: 'r', sv: oQty, r: r => num(oQty(r)) },
+        { k: 'amt', l: '금액', al: 'r', sv: r => oQty(r) * r.price, r: r => won((r.led.confirmed || oQty(r)) * r.price) }, { k: 'status', l: '상태', r: r => ofOrdChip(r.status) },
+        { k: 'sup2', l: '공급 (최초 / AS)', sort: false, r: r => r.led.confirmed ? `${r.led.firstDone}/${r.led.confirmed} <span class="mut">·</span> ${r.led.asDone}/${r.led.asConfirmed}` : '<span class="mut">—</span>' },
+        { k: 'a', l: '', sort: false, r: r => ['신청', '입금 대기'].includes(r.status) && (isOrg() || r.buyer === 'm1') ? btn('취소', 'oo-cancel', `data-id="${r.id}"`, 'xs dan') : '' }
+      ]
+    })
+  };
+}
+Object.assign(ACT, {
+  'oo-cancel': el => { const o = D.orders.find(x => x.id === el.dataset.id); confirmBox({ title: '구매 취소', msg: `${o.id} (${ofProd(o.prod).name})을(를) 취소합니다.`, danger: true, ok: '구매 취소', onOk: () => { o.status = '취소'; o.stAt = nowStr(); o.hist.push({ at: nowStr(), what: '구매자 취소', by: ME().name }); save(); closeModal(true); rerender(); toast('취소했습니다'); } }); },
+  'oo-open': el => {
+    const o = D.orders.find(x => x.id === el.dataset.id); const p = ofProd(o.prod); const L = o.led;
+    const sst = (done, must) => !must ? '—' : done === 0 ? chip('공급 전', '') : done < must ? chip('공급중', 'b') : chip('공급 완료', 'g');
+    modal({
+      title: `주문 상세 — ${o.id}`, id: isOrg() ? 'ORG-08' : 'FP-05', size: 'lg',
+      body: `<div class="row mb12">${ofOrdChip(o.status)} <span class="mut">${o.stAt} 변경</span> · 최초 공급 ${sst(L.firstDone, L.confirmed)} · AS 대체 ${sst(L.asDone, L.asConfirmed)}</div>
+        <div class="grid2"><div class="card p" style="box-shadow:none"><h3>주문</h3>${kv([['상품', `${esc(p.name)} <span class="mut">${p.code}</span>`], ['공급업체', esc(o.sup)], ['구매 방식', o.buyType], ['구매자', `${mName(o.buyer)} · ${oName(o.org)}`], ['구매 지역', o.req.map(x => `${x.r} ${x.qty}`).join(' / ')], ['단가', won(o.price)], ['요청 메모', esc(o.memo || '—')]])}</div>
+        <div class="card p" style="box-shadow:none"><h3>수량 · 금액</h3>${kv([['최초 신청', oQty(o) + '건'], ['구매 확정', (L.confirmed || 0) + '건' + (L.confirmed && L.confirmed < oQty(o) ? ' <span class="mut">(부분 승인)</span>' : '')], ['AS 대체 확정', L.asConfirmed + '건'], ['총 공급 의무', (L.confirmed + L.asConfirmed) + '건'], ['공급 완료', `최초 ${L.firstDone} + AS ${L.asDone}`], ['남은 공급', `<b>${L.confirmed - L.firstDone + L.asConfirmed - L.asDone}건</b>`], ['결제 금액', `<b>${won((L.confirmed || oQty(o)) * o.price)}</b>`]])}</div></div>
+        ${o.status === '입금 대기' ? `<div class="note o mt12">${ic('clock')} 입금 안내: ${esc(o.bank)} · 기한 ${o.payDue} — 입금하면 공급업체가 확인 후 공급을 시작해요.</div>` : ''}
+        ${o.status === '반려' ? `<div class="note r mt12">반려 사유: ${esc(o.rej)}</div>` : ''}
+        ${o.plan ? `<div class="card p mt12" style="box-shadow:none"><h3>일괄 구매 배정 계획</h3>${o.plan.map(x => `<div class="row" style="padding:3px 0">${mName(x.m)} <span class="mut">${oName(mem(x.m).org)}</span><b style="margin-left:auto">${x.qty}건</b></div>`).join('')}</div>` : ''}
+        <div class="card p mt12" style="box-shadow:none"><h3>이력</h3>${o.hist.slice().reverse().map(x => `<div class="row" style="padding:3px 0;font-size:12.5px"><span class="mut">${x.at}</span> ${esc(x.what)} <span class="mut">· ${esc(x.by)}</span></div>`).join('')}</div>`,
+      foot: `${['신청', '입금 대기'].includes(o.status) && (isOrg() || o.buyer === 'm1') ? `<button class="btn l dan" data-a="oo-cancel" data-id="${o.id}">구매 취소</button>` : ''}<button class="btn pri" data-a="m-close">닫기</button>`
+    });
+  }
+});
+
+/* =========================================================
+   DB 관리 — 설계사 FP-07~13 · 조직 ORG-09~17 · 35 · X-LEAD-* (of_db.js)
+   ========================================================= */
+const ofDb = id => D.dbs.find(d => d.id === id);
+const myDbs = () => D.dbs.filter(d => d.owner === 'm1' && d.as !== '승인');
+const inWeek = s => { if (!s) return false; const d = parseD(s); const mon = addD(TODAY, -((TODAY.getDay() + 6) % 7)); return d >= mon && d < addD(mon, 7); };
+function insAge(birth) {
+  const b = parseD(birth); if (!b) return null;
+  let m = (TODAY.getFullYear() - b.getFullYear()) * 12 + TODAY.getMonth() - b.getMonth(); if (TODAY.getDate() < b.getDate()) m--;
+  const age = Math.floor(m / 12) + (m % 12 >= 6 ? 1 : 0);
+  let nx = new Date(TODAY.getFullYear(), b.getMonth() + 6, b.getDate()); while (nx <= TODAY) nx = addM(nx, 12);
+  return { age, next: ymd(nx) };
+}
+function dbHist(d, kind, item, before, after, reason = '') { d.hist.unshift({ at: nowStr(), kind, item, before, after, reason, by: byLabel() }); }
+const evBadge = d => d.files.length ? btn(`증빙 ${d.files.length}`, 'fd-ev', `data-id="${d.id}"`, 'xs out') : chip('없음', 'ln');
+
+/* ---------- FP-07 설계사 DB 목록 ---------- */
+function fpDb() {
+  const rows = myDbs();
+  return {
+    t: 'DB 관리', s: '지금 내가 담당하는 DB입니다. 행을 누르면 DB 상세에서 상담 · 일정 · AS를 처리해요.',
+    a: btn(`${ic('plus')} 고객 직접 등록`, 'ld-new', '', 'pri'),
+    b: (rows.some(d => d.editReq.length) ? `<div class="note o mb12 row sb2"><span>${ic('bell')} 공급업체 수정 요청 ${rows.filter(d => d.editReq.length).length}건이 확인을 기다려요.</span>${btn('수정 요청만 보기', 'fd-req', '', 'sm')}</div>` : '') +
+      LIST('fp-db', {
+        rows: UI.tmp.fpReq ? rows.filter(d => d.editReq.length) : rows,
+        cards: [{ k: 'all', l: '전체' }, ...OF_STATUS.map(s => ({ k: s, l: s, fn: r => r.status === s }))],
+        filters: [{ k: 'type', l: '공급 유형', opts: ['조직 구매', '일괄 구매', '개인 구매', '직접 등록'] }, { k: 'prod', l: '상품', opts: D.products.map(p => [p.code, p.name]) },
+        { k: 'visitF', l: '방문일정', opts: ['없음', '있음', '오늘', '이번 주'], fn: (r, v) => v === '없음' ? !r.visit : v === '있음' ? !!r.visit : v === '오늘' ? (r.visit || '').startsWith(todayStr()) : inWeek(r.visit) },
+        { k: 'as', l: 'AS', opts: ['신청', '반려', '없음'], fn: (r, v) => v === '없음' ? !r.as : r.as === v }],
+        search: { ph: '고객명 · 연락처(정확히) · 상품 · DB번호', keys: ['name', 'no', 'phone', r => ofProd(r.prod).name] }, defSort: { k: 'assignAt', d: -1 },
+        click: r => `data-a="dd-open" data-id="${r.id}"`,
+        cols: [
+          { k: 'no', l: 'DB번호', r: r => `<span class="mut">${r.no}</span>${r.editReq.length ? ' <span class="red" title="수정 요청">●</span>' : ''}` }, { k: 'assignAt', l: '분배일', r: r => (r.assignAt || '').slice(0, 10) },
+          { k: 'name', l: '고객명', r: r => `<b>${esc(r.name)}</b>` }, { k: 'phone', l: '연락처', r: r => maskPhone(r.phone) },
+          { k: 'prod', l: '상품 · 공급업체', r: r => r.prod ? `${esc(ofProd(r.prod).name)}<div class="mut" style="font-size:11px">${esc(r.sup)}</div>` : '<span class="mut">직접 등록</span>' },
+          { k: 'type', l: '공급 유형', r: r => chip(r.type, 'ln') }, { k: 'region', l: '지역' }, { k: 'status', l: '상담 상태', r: r => ofStChip(r.status) },
+          { k: 'visit', l: '방문일정', r: r => r.visit ? `<span class="${r.visit.startsWith(todayStr()) ? 'red b' : ''}">${r.visit}</span>` : '<span class="mut">—</span>' },
+          { k: 'as', l: 'AS', r: r => r.asNo ? chip('AS 불가', '') : r.as ? ofAsChip(r.as) : '<span class="mut">—</span>' }, { k: 'ev', l: '증빙', sort: false, r: evBadge }
+        ]
+      })
+  };
+}
+ACT['fd-req'] = () => { UI.tmp.fpReq = !UI.tmp.fpReq; rerender(); };
+ACT['fd-ev'] = el => {
+  const d = ofDb(el.dataset.id);
+  modal({ title: `증빙자료 — ${d.no}`, id: isOrg() ? 'ORG-35' : 'FP-08', size: 'lg', body: `<table class="tb mini"><thead><tr><th>종류</th><th>파일명</th><th>등록</th><th>올린 곳</th><th></th></tr></thead><tbody>${d.files.map(f => `<tr><td>${chip(f.kind, f.kind === '녹취' ? 't' : 'b')}</td><td>${esc(f.name)}</td><td class="mut">${f.at}</td><td>${f.from}</td><td class="r">${f.kind === '녹취' ? btn(ic('play'), 'fd-play', `data-db="${d.id}" data-f="${f.id}"`, 'xs') : ''} ${btn(ic('down'), 'of-dl', `data-n="${esc(f.name)}"`, 'xs')}</td></tr>`).join('')}</tbody></table><div id="fd-pl"></div>`, foot: `<button class="btn pri" data-a="m-close">닫기</button>` });
+};
+ACT['fd-play'] = el => { const f = ofDb(el.dataset.db).files.find(x => x.id === el.dataset.f); evPlayer2(f, $('#fd-pl') || $('#dd-pl')); };
+let _pl2 = null;
+function evPlayer2(f, box) {
+  clearInterval(_pl2); if (!box) return; const dur = f.dur || 120;
+  box.innerHTML = `<div class="aud mt8"><button class="btn sm pri" id="ap2" data-a="ap2">${ic('pause')}</button><b style="font-size:12px">${esc(f.name)}</b><div class="bar"><i id="ap2b"></i></div><span id="ap2t" class="mut" style="font-size:12px">0:00</span></div>`;
+  let t = 0, on = true; ACT['ap2'] = () => { on = !on; $('#ap2').innerHTML = ic(on ? 'pause' : 'play'); };
+  _pl2 = setInterval(() => { const b = $('#ap2b'); if (!b) { clearInterval(_pl2); return; } if (!on) return; t = Math.min(dur, t + 4); b.style.width = (t / dur * 100) + '%'; $('#ap2t').textContent = `${Math.floor(t / 60)}:${pad(t % 60)} / ${Math.floor(dur / 60)}:${pad(dur % 60)}`; if (t >= dur) clearInterval(_pl2); }, 250);
+}
+
+/* ---------- ORG-09/10/11 조직 DB 관리 ---------- */
+function orgDb(view) {
+  const scope = scopeOrgs();
+  let rows = D.dbs.filter(d => scope.includes(d.org) && d.as !== '승인');
+  const reqN = rows.filter(d => d.editReq.length).length;
+  if (view === 'un') rows = rows.filter(d => !d.owner); if (view === 'as') rows = rows.filter(d => d.owner);
+  if (UI.tmp.orgReq) rows = rows.filter(d => d.editReq.length);
+  const key = 'org-db-' + view;
+  const fl = view === 'un' ? [{ k: 'sup', l: '공급업체', opts: [...new Set(D.products.map(p => p.sup))] }, { k: 'prod', l: '상품', opts: D.products.map(p => [p.code, p.name]) }, { k: 'region', l: '지역', opts: SIDO }]
+    : view === 'as' ? [{ k: 'sup', l: '공급업체', opts: [...new Set(D.products.map(p => p.sup))] }, { k: 'owner', l: '담당 설계사', opts: D.members.filter(m => m.status !== '해촉').map(m => [m.id, m.name]) }, { k: 'status', l: '상담상태', opts: OF_STATUS }]
+      : [{ k: 'asg', l: '배정 상태', opts: ['미배정', '배정됨'], fn: (r, v) => v === '미배정' ? !r.owner : !!r.owner }, { k: 'owner', l: '담당 설계사', opts: D.members.filter(m => m.status !== '해촉').map(m => [m.id, m.name]) }];
+  const bulk = view === 'un' ? () => btn('설계사 지정', 'oa-assign', '', 'xs pri') + btn('관리 조직 변경', 'oa-transfer', '', 'xs')
+    : view === 'as' ? () => btn('담당자 변경', 'oa-change', '', 'xs pri') + btn('조직으로 회수', 'oa-recall', '', 'xs dan')
+      : () => btn('설계사 지정', 'oa-assign', '', 'xs pri') + btn('담당자 변경', 'oa-change', '', 'xs') + btn('회수', 'oa-recall', '', 'xs dan') + btn('관리 조직 변경', 'oa-transfer', '', 'xs');
+  UI.tmp.orgDbKey = key;
+  return {
+    menu: 'org-db-' + view, t: 'DB 관리 — ' + { un: '미배정', as: '배정됨', all: '전체' }[view], s: '조직으로 입고된 DB를 설계사에게 배정하고, 회수 · 담당자 변경 · 관리 조직 변경을 합니다.',
+    a: (view !== 'as' ? btn(`${ic('plus')} 고객 직접 등록`, 'ld-new') : '') + btn('DB 이력', 'go', 'data-to="org-dbhist"'),
+    b: `<div class="row mb12"><div class="seg">${[['un', '미배정'], ['as', '배정됨'], ['all', '전체']].map(([v, l]) => `<button class="${view === v ? 'on' : ''}" data-a="go" data-to="org-db-${v}">${l}</button>`).join('')}</div>
+      ${reqN ? `<span class="tg ${UI.tmp.orgReq ? 'on' : ''}" data-a="od-req">수정 요청 대기 ${reqN}</span>` : ''}</div>
+    ${LIST(key, {
+      rows, sel: true, bulk,
+      cards: [{ k: 'all', l: '전체' }, { k: 'un', l: '미배정', fn: r => !r.owner }, ...OF_STATUS.map(s => ({ k: s, l: s, fn: r => r.owner && r.status === s }))],
+      filters: fl, search: { ph: 'DB번호 · 고객명', keys: ['no', 'name'] }, defSort: { k: 'supplyAt', d: -1 },
+      click: r => `data-a="dd-open" data-id="${r.id}"`,
+      cols: [
+        { k: 'no', l: 'DB번호', r: r => `<span class="mut">${r.no}</span>${r.editReq.length ? ' <span class="red" title="수정 요청">●</span>' : ''}` }, { k: 'supplyAt', l: '입고일시', r: r => `<span class="mut">${r.supplyAt}</span>` },
+        { k: 'prod', l: '공급업체 · 상품', r: r => r.prod ? `${esc(r.sup)}<div class="mut" style="font-size:11px">${esc(ofProd(r.prod).name)}</div>` : '<span class="mut">직접 등록</span>' },
+        { k: 'region', l: '지역' }, { k: 'name', l: '고객명', r: r => esc(maskName(r.name)) }, { k: 'type', l: '공급 유형', r: r => chip(r.type, 'ln') }, { k: 'org', l: '관리 조직', r: r => oName(r.org) },
+        { k: 'owner', l: '담당', sv: r => mName(r.owner), r: r => r.owner ? `<b>${mName(r.owner)}</b>${['휴직', '정지'].includes(mem(r.owner).status) ? ' ' + ofMemChip(mem(r.owner).status) : ''}` : chip('미배정', 'o') },
+        { k: 'status', l: '상담 상태', r: r => r.owner ? ofStChip(r.status) : '<span class="mut">—</span>' }, { k: 'visit', l: '방문일정', r: r => r.visit || '<span class="mut">—</span>' },
+        { k: 'as', l: 'AS', r: r => r.as ? ofAsChip(r.as) : r.asNo ? chip('불가') : '<span class="mut">—</span>' }
+      ]
+    })}`
+  };
+}
+ACT['od-req'] = () => { UI.tmp.orgReq = !UI.tmp.orgReq; rerender(); };
+const selDbs = () => { const s = UI.ls[UI.tmp.orgDbKey]; return s ? s.sel.map(ofDb).filter(Boolean) : []; };
+
+/* ---------- 고객 직접 등록 (FP-09 / ORG-X-LEAD-REGISTER) ---------- */
+ACT['ld-new'] = () => modal({
+  title: '고객 직접 등록', id: isOrg() ? 'ORG-X-LEAD-REGISTER' : 'FP-09', size: 'lg',
+  body: `${isOrg() ? fi('등록할 조직', sel('org', [['', '선택'], ...scopeOrgs().map(id => [id, oName(id)])]), { req: 1, hint: '미배정으로 들어가요' }) : ''}
+    <div class="grid2">${fi('고객명', inp('name'), { req: 1 })}${fi('연락처', inp('phone', '', '010-0000-0000'), { req: 1 })}${fi('생년월일', inp('birth', '', 'YYYY.MM.DD'))}${fi('성별', `<div style="padding-top:8px">${rdo('gender', '남', '남')}${rdo('gender', '여', '여')}</div>`)}
+    ${fi('지역', sel('region', [['', '선택'], ...SIDO.map(s => [s, s])]))}${fi('주소', inp('addr'))}
+    ${isOrg() ? '' : fi('상담상태', sel('status', OF_STATUS))}${fi('방문일정', `<input class="inp" type="datetime-local" name="visit">`, { hint: '넣으면 방문 일정도 함께 만들어져요' })}
+    ${fi('상담 내용', ta('cons', ''), { full: 1 })}${fi('메모', inp('memo'), { full: 1 })}</div>
+    ${isOrg() ? '' : `<div class="fsec"><h4>첨부파일</h4><div class="upl" data-a="ld-file" id="ld-file">${ic('up')} 녹취 · 이미지 · 문서 (등록 직후 이어서 올림)</div></div>`}`,
+  foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="ld-save">등록</button>`
+});
+ACT['ld-file'] = el => { el.dataset.f = '상담메모_' + todayStr().replace(/\./g, '') + '.pdf'; el.innerHTML = `${ic('file')} ${el.dataset.f} <span class="mut">(데모)</span>`; };
+ACT['ld-save'] = () => {
+  const o = fd(); const req = { name: '고객명', phone: '연락처' }; if (isOrg()) req.org = '등록할 조직'; if (!need(o, req)) return;
+  const ph = o.phone.replace(/\D/g, ''); if (!/^01\d{8,9}$/.test(ph)) { err('연락처를 확인해 주세요'); return; }
+  const id = 'L-' + (9200 + D.dbs.length); const visit = o.visit ? o.visit.replace('T', ' ').replace(/-/g, '.') : '';
+  const d = { id, no: id, prod: '', sup: '', region: o.region, name: o.name, phone: ph, birth: o.birth, gender: o.gender, addr: o.addr, type: '직접 등록', kind: '', order: '', supplyAt: nowStr(), assignAt: isOrg() ? '' : nowStr(), org: isOrg() ? o.org : ME().org, owner: isOrg() ? '' : 'm1', status: o.status || 'TA 전', consultAt: '', visit, as: '', asNo: true, asDue: '', editReq: [], memo: o.memo, cons: o.cons ? [{ at: nowStr(), status: o.status || 'TA 전', memo: o.cons, by: ME().name }] : [], files: [], hist: [] };
+  const lf = $('#ld-file'); if (lf && lf.dataset.f) d.files.push({ id: uid('f'), kind: '문서', name: lf.dataset.f, size: 200 * 1024, from: '설계사', at: nowStr() });
+  dbHist(d, '공급·등록', '직접 등록', '', isOrg() ? oName(o.org) : ME().name);
+  D.dbs.unshift(d); if (visit && !isOrg()) D.sch.push({ id: uid('s'), owner: 'm1', db: id, kind: '방문 상담', date: visit.slice(0, 10), time: visit.slice(11), end: '', place: o.addr, src: 'DB 일정', status: '예정', memo: '' });
+  save(); closeModal(); rerender(); toast(`${o.name} 고객을 등록했습니다${visit ? ' · 방문 일정도 만들었어요' : ''}`);
+};
+
+/* ---------- DB 상세 (FP-10 · 10-1 · 10-5 · 10-7 · 13 / ORG-35) ---------- */
+ACT['dd-open'] = el => ddOpen(el.dataset.id);
+function ddOpen(id, tab) {
+  const d = ofDb(id); if (!d) return;
+  if (d.as === '승인') { err('AS 승인된 DB는 열 수 없어요 (AS 현황에서 확인)'); return; }
+  modal({ title: `DB 상세 — ${d.no}`, id: isOrg() ? 'ORG-35' : 'FP-10', size: 'xl', v: { id, tab: tab || 'info', edit: false }, render: ddBody, foot: ddFoot });
+}
+function ddFoot(m) {
+  const d = ofDb(m.v.id); const mine = d.owner === MEID(); const canAs = d.prod && !d.asNo && (mine || isOrg()) && !['신청', '승인'].includes(d.as);
+  let h = '';
+  if (isOrg()) h += `<button class="btn l" data-a="oh-open" data-id="${d.id}">${ic('clock')} 변경이력</button>` + (!d.owner ? `<button class="btn" data-a="oa-assign" data-id="${d.id}">설계사 지정</button>` : `<button class="btn" data-a="oa-change" data-id="${d.id}">담당자 변경</button><button class="btn dan" data-a="oa-recall" data-id="${d.id}">회수</button>`);
+  if (canAs) h += `<button class="btn ${isOrg() ? '' : 'l'}" data-a="as-new" data-id="${d.id}">AS 신청</button>`; else if (d.asNo && d.prod) h += `<span class="${isOrg() ? '' : 'l'} chip">AS 불가</span>`;
+  return h + `<button class="btn pri" data-a="m-close">닫기</button>`;
+}
+function ddBody(m) {
+  const d = ofDb(m.v.id); const p = ofProd(d.prod); const mine = d.owner === MEID(); const ia = insAge(d.birth);
+  const rec = d.files.filter(f => f.kind === '녹취').slice(-1)[0];
+  const tabs = [['info', 'DB 정보'], ['sup', '공급정보'], ['file', '첨부자료'], ['hist', '변경이력'], ['sch', '일정관리']];
+  let body = '';
+  if (m.v.tab === 'info') {
+    const F = [['name', '고객명', d.name], ['phone', '연락처', d.phone], ['birth', '생년월일', d.birth], ['gender', '성별', d.gender], ['region', '지역', d.region], ['addr', '주소', d.addr], ['memo', '메모', d.memo]];
+    body = `<div class="row sb2 mb8"><b>고객 정보</b>${mine || isOrg() ? (m.v.edit ? `<span class="row">${btn('취소', 'dd-ecancel', '', 'sm')}${btn('저장', 'dd-esave', '', 'sm pri')}</span>` : btn(`${ic('edit')} 수정`, 'dd-edit', '', 'sm')) : ''}</div>
+      <div class="grid2" style="gap:2px 16px">${F.map(([k, l, v]) => `<div class="fi"><label>${l}</label>${m.v.edit ? (k === 'gender' ? sel(k, ['', '남', '여'], v) : k === 'region' ? sel(k, ['', ...SIDO], v) : inp(k, v)) : `<div>${k === 'phone' ? fmtPhone(v) : esc(v) || '<span class="mut">—</span>'}</div>`}</div>`).join('')}</div>
+      ${ia ? `<div class="note g mt8">보험나이 <b>${ia.age}세</b> · 상령일 <b>${ia.next}</b> (이 날부터 보험나이 +1)</div>` : ''}`;
+  }
+  if (m.v.tab === 'sup') body = d.prod ? kv([['공급 DB', d.no], ['공급업체 / 상품', `${esc(d.sup)} / ${esc(p.name)}`], ['공급 유형', d.type], ['공급 구분', d.kind], ['귀속', oName(d.org)], ['구매 지역', d.region], ['주문 번호', d.order], ['공급일시', d.supplyAt], ['배정일시', d.assignAt || '—'], ['AS 가능 기간', d.asNo ? chip('AS 불가') : `${d.asDue}까지`]]) : '<div class="empty">직접 등록 고객은 공급정보가 없어요</div>';
+  if (m.v.tab === 'file') body = `<div class="row sb2 mb8"><b>첨부자료 ${d.files.length}건</b>${mine ? btn(`${ic('up')} 첨부 추가`, 'dd-addf', '', 'sm') : ''}</div>${d.files.length ? `<table class="tb mini"><thead><tr><th>종류</th><th>파일명</th><th>올린 곳</th><th>등록</th><th></th></tr></thead><tbody>${d.files.map(f => `<tr><td>${chip(f.kind, f.kind === '녹취' ? 't' : 'b')}</td><td>${esc(f.name)}</td><td>${f.from}</td><td class="mut">${f.at}</td><td class="r">${f.kind === '녹취' ? btn(ic('play'), 'fd-play', `data-db="${d.id}" data-f="${f.id}"`, 'xs') : ''} ${btn(ic('down'), 'of-dl', `data-n="${esc(f.name)}"`, 'xs')}${f.from !== '공급업체' && mine ? ' ' + btn(ic('trash'), 'dd-rmf', `data-f="${f.id}"`, 'xs dan') : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">첨부자료가 없습니다</div>'}`;
+  if (m.v.tab === 'hist') body = `<table class="tb mini"><thead><tr><th>No</th><th>구분</th><th>변경 항목</th><th>변경 전</th><th>변경 후</th><th>변경자</th><th>변경일시</th></tr></thead><tbody>${d.hist.map((h, i) => `<tr><td>${d.hist.length - i}</td><td>${chip(h.kind, 'ln')}</td><td>${esc(h.item)}</td><td class="tx2">${esc(h.before || '—')}</td><td>${esc(h.after || '—')}</td><td>${esc(h.by)}</td><td class="mut">${h.at}</td></tr>`).join('')}</tbody></table>`;
+  if (m.v.tab === 'sch') {
+    const ss = D.sch.filter(s => s.db === d.id).sort((a, b) => (a.date + a.time) < (b.date + b.time) ? 1 : -1);
+    body = !mine && !isOrg() ? '<div class="empty">지금 담당일 때만 열려요</div>' : `<div class="row sb2 mb8"><b>일정 ${ss.length}건</b>${mine ? btn(`${ic('plus')} 일정 추가`, 'sc-new', `data-db="${d.id}"`, 'sm') : ''}</div>${ss.length ? `<table class="tb mini"><thead><tr><th>날짜</th><th>시간</th><th>종류</th><th>장소</th><th>출처</th><th>상태</th></tr></thead><tbody>${ss.map(s => `<tr class="ck" data-a="sc-edit" data-id="${s.id}"><td>${s.date}</td><td>${s.time}${s.end ? '~' + s.end : ''}</td><td>${s.kind}</td><td>${esc(s.place || '—')}</td><td>${chip(s.src, s.src === '공급업체 확정' ? 'o' : 'ln')}</td><td>${chip(s.status, s.status === '예정' ? 't' : s.status === '취소' ? 'r' : '')}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">일정이 없습니다</div>'}`;
+  }
+  return `<div class="row w mb12" style="gap:22px;font-size:12.5px">${[['DB 번호', d.no], ['담당자', d.owner ? mName(d.owner) : chip('미배정', 'o')], ['DB 분배일', (d.assignAt || '—').slice(0, 16)], ['담당자 상담일', d.consultAt || '—'], ['확정 방문일정', d.visit ? `<b class="pri">${d.visit}</b>` : '—']].map(([k, v]) => `<div><div class="mut" style="font-size:11px">${k}</div>${v}</div>`).join('')}</div>
+    <div class="card p mb12" style="box-shadow:none;display:flex;gap:16px;align-items:center">
+      <div style="width:58px;height:58px;border-radius:50%;background:var(--pri-l);display:grid;place-items:center;font-weight:800;color:var(--pri-d);font-size:12px;text-align:center;flex:none">${d.status}</div>
+      <div style="flex:1"><div style="font-size:17px;font-weight:800">${esc(d.name)} <span class="mut" style="font-size:12.5px;font-weight:500">${d.no}</span></div><div class="tx2" style="font-size:12.5px">${d.prod ? `${esc(p.name)} · ${esc(d.sup)}` : '직접 등록 고객'}</div>
+      <div class="row mt8">${chip(d.type, 'ln')}${ofStChip(d.status)}${d.as ? ofAsChip('AS ' + d.as) : ''}${d.asNo && d.prod ? chip('AS 불가') : ''}${d.editReq.length ? `<button class="btn xs acc" data-a="er-open" data-id="${d.id}">수정 요청 ${d.editReq.length}건 확인</button>` : ''}</div></div>
+      <div style="width:330px"><div class="mut" style="font-size:11.5px;margin-bottom:4px">최근 녹취</div>${rec ? `<div class="row">${btn(`${ic('play')} 재생`, 'fd-play', `data-db="${d.id}" data-f="${rec.id}"`, 'sm')}${btn(ic('down'), 'of-dl', `data-n="${esc(rec.name)}"`, 'sm')}<span class="mut" style="font-size:11.5px">${esc(rec.name)}</span></div><div id="dd-pl"></div>` : '<span class="mut">녹취 없음</span>'}
+      <div class="row mt8">${btn(`${ic('phone')} 전화 ${maskPhone(d.phone)}`, 'dd-call', `data-id="${d.id}"`, 'sm out')}</div></div></div>
+    <div class="grid2" style="grid-template-columns:1.35fr 1fr;align-items:start"><div class="card p" style="box-shadow:none">${TABS('ddt', tabs, m.v.tab).replace(/data-a="tab" data-k="ddt"/g, 'data-a="dd-tab"')}${body}</div>
+    <div class="card p" style="box-shadow:none"><h3>상담 이력</h3>
+      ${mine || isOrg() ? `<div class="row mb8"><select class="inp sm" name="cst" style="width:130px">${OF_STATUS.map(s => `<option ${s === d.status ? 'selected' : ''}>${s}</option>`).join('')}</select><input class="inp sm" name="cmemo" placeholder="상담 메모"><button class="btn sm pri" data-a="dd-cons">저장</button></div>` : ''}
+      <div class="tl" style="max-height:300px;overflow:auto">${d.cons.length ? d.cons.map(c => `<div class="e"><div>${ofStChip(c.status)} ${esc(c.memo)}</div><div class="t">${c.at} · ${esc(c.by)}</div></div>`).join('') : '<div class="mut">상담 이력이 없습니다</div>'}</div>
+      ${d.visit ? `<div class="note mt12">${ic('cal')} 방문 예정 ${d.visit} · ${esc(d.addr || '')}</div>` : ''}</div></div>`;
+}
+Object.assign(ACT, {
+  'dd-tab': el => { const m = topModal(); m.v.tab = el.dataset.v; m.v.edit = false; mRefresh(); },
+  'dd-edit': () => { topModal().v.edit = true; mRefresh(); },
+  'dd-ecancel': () => { topModal().v.edit = false; mRefresh(); },
+  'dd-esave': () => {
+    const m = topModal(), d = ofDb(m.v.id), o = fd();
+    if (!o.name || !o.phone) { err('고객명 · 연락처는 비울 수 없어요'); return; }
+    const lbl = { name: '고객명', phone: '연락처', birth: '생년월일', gender: '성별', region: '지역', addr: '주소', memo: '메모' }; const ch = [];
+    ['name', 'phone', 'birth', 'gender', 'region', 'addr', 'memo'].forEach(k => { let v = o[k]; if (k === 'phone') v = v.replace(/\D/g, ''); if ((d[k] || '') !== v) { dbHist(d, '고객 정보', lbl[k], k === 'phone' ? maskPhone(d[k]) : d[k], k === 'phone' ? maskPhone(v) : v); d[k] = v; ch.push(lbl[k]); } });
+    m.v.edit = false; save(); mRefresh(); rerender(); toast(ch.length ? `저장했습니다 — 바뀐 항목: ${ch.join(', ')}` : '바뀐 내용이 없습니다');
+  },
+  'dd-cons': () => {
+    const m = topModal(), d = ofDb(m.v.id), o = fd(); if (!o.cmemo && o.cst === d.status) { err('상담 메모를 넣거나 상태를 바꿔 주세요'); return; }
+    if (o.cst !== d.status) dbHist(d, '상담상태', '상담 상태', d.status, o.cst);
+    d.cons.unshift({ at: nowStr(), status: o.cst, memo: o.cmemo || '(상태 변경)', by: ME().name }); d.status = o.cst; d.consultAt = nowStr();
+    save(); mRefresh(); rerender(); toast('상담 내용을 저장했습니다');
+  },
+  'dd-call': el => { const d = ofDb(el.dataset.id); toast(`${fmtPhone(d.phone)}로 전화를 겁니다 (데모)`); },
+  'dd-addf': () => { const m = topModal(), d = ofDb(m.v.id); d.files.push({ id: uid('f'), kind: '이미지', name: `상담자료_${d.files.length + 1}.jpg`, size: 500 * 1024, from: isOrg() ? '조직 관리자' : '설계사', at: nowStr() }); dbHist(d, '첨부', '첨부 추가', '', `상담자료_${d.files.length}.jpg`); save(); mRefresh(); toast('첨부했습니다'); },
+  'dd-rmf': el => { const m = topModal(), d = ofDb(m.v.id), f = d.files.find(x => x.id === el.dataset.f); confirmBox({ title: '첨부 삭제', msg: `${f.name}을(를) 지웁니다.`, danger: true, ok: '삭제', onOk: () => { d.files = d.files.filter(x => x !== f); dbHist(d, '첨부', '첨부 삭제', f.name, ''); save(); mRefresh(); } }); }
+});
+
+/* ---------- 수정 요청 확인 (FP-11 / ORG-13) ---------- */
+ACT['er-open'] = el => {
+  const d = ofDb(el.dataset.id);
+  modal({
+    title: 'DB 수정 요청 확인', id: isOrg() ? 'ORG-13' : 'FP-11', size: 'lg',
+    body: d.editReq.map(r => `<div class="card p mb12" style="box-shadow:none"><div class="row sb2 mb8"><b>${esc(r.sup)}</b><span class="mut">${r.at}</span></div>
+      <table class="tb mini"><thead><tr><th>수정 항목</th><th>현재 값</th><th>바꿀 값</th></tr></thead><tbody>${r.items.map(i => `<tr><td>${i.l}</td><td class="tx2">${i.k === 'phone' ? fmtPhone(i.cur) : esc(i.cur)}</td><td><b>${i.k === 'phone' ? fmtPhone(i.nv) : esc(i.nv)}</b></td></tr>`).join('')}</tbody></table>
+      <div class="mt8 tx2" style="font-size:12.5px">사유: ${esc(r.reason)} · 공급업체 메모: ${esc(r.memo || '—')}</div></div>`).join('') + `<div class="note g">공급업체 원본은 이미 바뀌었어요. [처리 승인]을 누르면 받은 DB에도 반영됩니다.${isOrg() ? ' 조직 관리자 대리 승인입니다.' : ''}</div>`,
+    foot: `<button class="btn" data-a="m-close">닫기</button><button class="btn pri" data-a="er-ok" data-id="${d.id}">처리 승인</button>`
+  });
+};
+ACT['er-ok'] = el => { const d = ofDb(el.dataset.id); d.editReq.forEach(r => r.items.forEach(i => { dbHist(d, '고객 정보', i.l + ' (수정 요청 승인)', i.k === 'phone' ? maskPhone(d[i.k]) : d[i.k], i.k === 'phone' ? maskPhone(i.nv) : i.nv); d[i.k] = i.nv; })); d.editReq = []; save(); closeModal(); mRefresh(); rerender(); toast('수정 요청을 승인했습니다'); };
+
+/* ---------- AS 신청 (FP-12) ---------- */
+ACT['as-new'] = el => {
+  const d = ofDb(el.dataset.id); const p = ofProd(d.prod); const late = d.asDue && d.asDue < nowStr();
+  modal({
+    title: 'AS 신청', id: 'FP-12', size: 'lg',
+    body: `<div class="card p mb12" style="box-shadow:none">${kv([['DB', `${d.no} · ${esc(d.name)} · ${esc(p.name)}`], ['공급업체', esc(d.sup)], ['AS 기간', `${p.asBase} 기준 ${p.asDays}일 · 마감 <b class="${late ? 'red' : ''}">${d.asDue}</b>${late ? ' (마감 지남)' : ''}`], ['인정 사유', p.asReasons.join(', ')]])}</div>
+      ${late ? '<div class="note r mb12">마감이 지났어요. 신청은 가능하지만 "마감 지난 신청"으로 표시됩니다.</div>' : ''}
+      ${fi('AS 사유', sel('reason', [['', '선택'], ...OF_ASR.map(x => [x, x])]), { req: 1 })}${fi('상세 설명', ta('desc', '', '통화 시도 횟수 · 상황 등'), { req: 1 })}
+      ${fi('대체 받을 곳', `<div style="padding-top:6px">${rdo('replace', '본인', '본인', true)}${rdo('replace', '조직', '조직 (미배정으로 입고)')}</div>`)}
+      ${fi('증빙 파일', `<div class="upl" data-a="as-file" id="as-f">${ic('up')} 녹취 · 캡처 이미지 선택</div>`, { req: 1 })}`,
+    foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="as-ok" data-id="${d.id}" data-late="${late ? 1 : ''}">AS 신청</button>`
+  });
+};
+ACT['as-file'] = el => { el.dataset.n = '2'; el.innerHTML = `${ic('check')} 통화녹음_AS.m4a · 결번안내_캡처.png <span class="mut">(데모 2개)</span>`; };
+ACT['as-ok'] = el => {
+  const o = fd(); if (!need(o, { reason: 'AS 사유', desc: '상세 설명' })) return; if (!$('#as-f').dataset.n) { err('증빙 파일을 올려 주세요'); return; }
+  const d = ofDb(el.dataset.id); const prev = D.asr.find(a => a.db === d.id && a.status === '반려');
+  const doIt = () => {
+    const a = prev ? Object.assign(prev, { round: prev.round + 1, status: '신청', reason: o.reason, desc: o.desc, at: nowStr(), result: null }) : { id: 'AS-' + (26200 + D.asr.length), db: d.id, reason: o.reason, desc: o.desc, replace: o.replace, round: 1, status: '신청', at: nowStr(), by: MEID(), ownerAt: d.owner, late: !!el.dataset.late, files: 2, result: null };
+    if (!prev) D.asr.unshift(a); d.as = '신청'; dbHist(d, 'AS', 'AS 신청' + (prev ? ` (${a.round}차)` : ''), '', o.reason);
+    save(); closeModal(true); rerender(); toast(`${a.id} AS를 신청했습니다 — 공급업체 심사를 기다려요`, { next: { l: 'AS 목록', to: isOrg() ? 'org-as' : 'fp-as' } });
+  };
+  if (el.dataset.late) confirmBox({ title: '마감 지난 신청', msg: 'AS 마감이 지났어요. 그래도 신청할까요?', ok: '신청', onOk: doIt }); else doIt();
+};
+
+/* ---------- 일정 추가 · 수정 (FP-15 / FP-16) ---------- */
+function schForm(s, preDb) {
+  const fixed = s && s.src === '공급업체 확정';
+  const mine = D.dbs.filter(d => d.owner === MEID() && d.as !== '승인');
+  return `${s ? fi('고객', `<input class="inp" value="${s.db ? esc(ofDb(s.db).name) + ' · ' + s.db : '개인 일정'}" readonly>`, { hint: '고객은 바꿀 수 없어요' }) : fi('고객', `<select class="inp" name="db"><option value="">개인 일정 (고객 없음)</option>${mine.map(d => `<option value="${d.id}" ${preDb === d.id ? 'selected' : ''}>${esc(d.name)} · ${maskPhone(d.phone)} · ${d.no}</option>`).join('')}</select>`)}
+    <div class="grid2">${fi('일정 종류', fixed ? `<input class="inp" value="${s.kind}" readonly>` : sel('kind', OF_KINDS, s ? s.kind : '방문 상담'), { req: 1 })}${fi('날짜', `<input class="inp" type="date" name="date" value="${(s ? s.date : ymd(TODAY)).replace(/\./g, '-')}">`, { req: 1 })}
+    ${fi('시작 시간', `<input class="inp" type="time" name="time" value="${s ? s.time : '14:00'}">`, { req: 1 })}${fi('종료 시간', `<input class="inp" type="time" name="end" value="${s ? s.end : ''}">`)}
+    ${fi('장소', inp('place', s ? s.place : ''))}${fi('메모', inp('memo', s ? s.memo : ''))}</div>
+    ${s ? `<div class="note g">출처: ${s.src} · 상태: ${s.status}${fixed ? ' — 공급업체 확정 일정은 종류를 바꿀 수 없어요' : ''}</div>` : ''}`;
+}
+function overlaps(date, time, exceptId) { const t = parseD(date + ' ' + time); return D.sch.filter(x => x.owner === MEID() && x.id !== exceptId && x.status !== '취소' && x.date === date && Math.abs(parseD(x.date + ' ' + x.time) - t) < 3600000); }
+ACT['sc-new'] = el => modal({ title: '일정 추가', id: 'FP-15', body: schForm(null, el.dataset.db || ''), foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="sc-save">저장</button>` });
+ACT['sc-edit'] = el => { const s = D.sch.find(x => x.id === el.dataset.id); modal({ title: '일정 수정', id: 'FP-16', body: schForm(s), foot: `${s.status !== '취소' ? `<button class="btn l dan" data-a="sc-cancel" data-id="${s.id}">일정 취소</button>` : ''}${s.status === '예정' || s.status === '변경' ? `<button class="btn" data-a="sc-done" data-id="${s.id}">완료 처리</button>` : ''}<button class="btn" data-a="m-close">닫기</button><button class="btn pri" data-a="sc-save" data-id="${s.id}">저장</button>` }); };
+ACT['sc-save'] = el => {
+  const o = fd(); if (!need(o, { date: '날짜', time: '시작 시간' })) return; const date = o.date.replace(/-/g, '.');
+  const s = el.dataset.id ? D.sch.find(x => x.id === el.dataset.id) : null; const ov = overlaps(date, o.time, s && s.id);
+  const doIt = () => {
+    if (s) { const moved = s.date !== date || s.time !== o.time; Object.assign(s, { date, time: o.time, end: o.end, place: o.place, memo: o.memo }); if (o.kind) s.kind = o.kind; if (moved && s.status !== '완료') s.status = '변경'; if (s.db) { const d = ofDb(s.db); dbHist(d, '일정', '일정 변경', '', `${date} ${o.time}`); if (s.kind === '방문 상담') d.visit = `${date} ${o.time}`; } }
+    else { const n = { id: uid('s'), owner: MEID(), db: o.db, kind: o.kind, date, time: o.time, end: o.end, place: o.place, src: o.db ? 'DB 일정' : '직접 등록', status: '예정', memo: o.memo }; D.sch.push(n); if (o.db) { const d = ofDb(o.db); dbHist(d, '일정', '일정 등록', '', `${date} ${o.time}`); if (o.kind === '방문 상담') d.visit = `${date} ${o.time}`; } }
+    save(); closeModal(); if (topModal() && topModal().render) mRefresh(); rerender(); toast('일정을 저장했습니다');
+  };
+  const past = parseD(date + ' ' + o.time) < new Date();
+  if (ov.length || past) confirmBox({ title: '확인', msg: [ov.length && `같은 시간대(60분 안)에 일정 ${ov.length}건이 있어요${ov.some(x => x.src === '공급업체 확정') ? ' — 공급업체 확정 일정과 겹칩니다!' : ''}.`, past && '지난 시각이에요.'].filter(Boolean).join('\n') + '\n그래도 저장할까요?', ok: '저장', onOk: doIt }); else doIt();
+};
+ACT['sc-cancel'] = el => { const s = D.sch.find(x => x.id === el.dataset.id); confirmBox({ title: '일정 취소', msg: `${s.date} ${s.time} ${s.kind} 일정을 취소합니다.`, danger: true, ok: '일정 취소', onOk: () => { s.status = '취소'; if (s.db) dbHist(ofDb(s.db), '일정', '일정 취소', `${s.date} ${s.time}`, ''); save(); closeModal(true); rerender(); } }); };
+ACT['sc-done'] = el => { const s = D.sch.find(x => x.id === el.dataset.id); s.status = '완료'; save(); closeModal(); if (topModal() && topModal().render) mRefresh(); rerender(); toast('완료로 바꿨습니다'); };
+
+/* ---------- 조직 관리자 처리: 설계사 지정 · 충돌 · 회수 · 담당자 변경 · 관리 조직 변경 · 이력 ---------- */
+const targetDbs = el => el.dataset.id ? [ofDb(el.dataset.id)] : selDbs();
+function pickMemberModal(title, id, dbs, mode) {
+  const plan = dbs.length && D.orders.find(o => o.plan && o.prod === dbs[0].prod);
+  modal({
+    title, id, size: 'lg', v: { q: '', org: '', pick: '', ids: dbs.map(d => d.id) },
+    render: m => {
+      const same = mode === 'change' && dbs.every(d => d.owner === dbs[0].owner) ? dbs[0].owner : '';
+      let c = D.members.filter(x => x.status !== '해촉' && x.id !== same && (!m.v.org || subOrgs(m.v.org).includes(x.org)) && (!m.v.q || x.name.includes(m.v.q) || x.loginId.includes(m.v.q.toUpperCase()) || x.phone === m.v.q.replace(/\D/g, '')));
+      const inPlan = x => plan && plan.plan.some(p => p.m === x.id);
+      c.sort((a, b) => (inPlan(b) ? 1 : 0) - (inPlan(a) ? 1 : 0));
+      const hold = x => D.dbs.filter(d => d.owner === x.id).length;
+      return `<div class="note g mb12">대상 DB ${dbs.length}건: ${dbs.slice(0, 4).map(d => `${d.no} ${esc(maskName(d.name))}`).join(', ')}${dbs.length > 4 ? ' 외' : ''}</div>
+        <div class="fr"><select class="fsel" data-ch="pm-org"><option value="">소속 조직: 전체</option>${scopeOrgs().map(o => `<option value="${o}" ${m.v.org === o ? 'selected' : ''}>소속 조직: ${oName(o)}</option>`).join('')}</select><label class="srch">${ic('search')}<input id="pm-q" data-in="pm-q" value="${esc(m.v.q)}" placeholder="이름 · 사번 · 연락처(전체)"></label></div>
+        <div class="tbl-wrap" style="max-height:330px"><table class="tb mini"><thead><tr><th></th><th>이름</th><th>사번</th><th>소속</th><th>직급</th><th>보유 DB</th><th>상태</th>${plan ? '<th>배정 계획</th>' : ''}</tr></thead><tbody>
+        ${c.map(x => `<tr class="ck ${m.v.pick === x.id ? 'sel' : ''}" data-a="pm-pick" data-id="${x.id}"><td><input type="radio" ${m.v.pick === x.id ? 'checked' : ''}></td><td><b>${x.name}</b>${x.id === MEID() ? ' ' + chip('나', 't') : ''}</td><td class="mut">${x.loginId}</td><td>${oName(x.org)}</td><td>${x.rank}</td><td>${hold(x)}</td><td>${ofMemChip(x.status)}</td>${plan ? `<td>${inPlan(x) ? chip(plan.plan.find(p => p.m === x.id).qty + '건 계획', 'o') : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    },
+    foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="pm-ok" data-mode="${mode}">${mode === 'change' ? '담당자 변경' : '지정'}</button>`
+  });
+}
+function doAssign(ids, to, mode, skipConflict) {
+  const dbs = ids.map(ofDb); const m = mem(to);
+  if (!skipConflict) {
+    const conf = dbs.filter(d => d.visit).flatMap(d => D.sch.filter(s => s.owner === to && s.status !== '취소' && Math.abs(parseD(s.date + ' ' + s.time) - parseD(d.visit)) < 3600000).map(s => ({ d, s })));
+    if (conf.length) { conflictModal(ids, to, mode, conf); return; }
+  }
+  dbs.forEach(d => { const before = d.owner ? mName(d.owner) : '미배정'; d.owner = to; d.org = m.org; d.assignAt = nowStr(); if (mode === 'assign') d.status = d.status || 'TA 전'; dbHist(d, '담당·배정', mode === 'change' ? '담당자 변경' : '배정', before, m.name); if (d.visit) D.sch.push({ id: uid('s'), owner: to, db: d.id, kind: '방문 상담', date: d.visit.slice(0, 10), time: d.visit.slice(11), end: '', place: d.addr, src: '공급업체 확정', status: '예정', memo: '' }); });
+  if (UI.ls[UI.tmp.orgDbKey]) UI.ls[UI.tmp.orgDbKey].sel = [];
+  save(); closeModal(true); rerender(); toast(`${dbs.length}건을 ${m.name}에게 ${mode === 'change' ? '넘겼습니다' : '배정했습니다'} — 알림이 갑니다`);
+}
+function conflictModal(ids, to, mode, conf) {
+  const free = D.members.filter(x => x.status === '활동' && x.id !== to && !conf.some(c => D.sch.some(s => s.owner === x.id && s.status !== '취소' && Math.abs(parseD(s.date + ' ' + s.time) - parseD(c.d.visit)) < 3600000)))
+    .map(x => ({ x, n: D.dbs.filter(d => d.owner === x.id).length })).sort((a, b) => a.n - b.n).slice(0, 5);
+  modal({
+    title: '일정 충돌 확인', id: 'ORG-15', size: 'lg',
+    body: `<div class="note r mb12">${mName(to)}님의 기존 일정과 DB 확정 방문일정이 60분 안으로 겹쳐요.</div>
+      <table class="tb mini"><thead><tr><th>기존 일정</th><th>새 DB 방문</th></tr></thead><tbody>${conf.map(c => `<tr><td>${c.s.date} ${c.s.time} · ${c.s.kind} ${c.s.db ? esc(ofDb(c.s.db).name) : esc(c.s.memo)}</td><td><b>${c.d.visit}</b> · ${esc(c.d.name)} (${c.d.no})</td></tr>`).join('')}</tbody></table>
+      <h3 class="mt16">충돌 없는 후보 (보유 DB 적은 순)</h3>${free.length ? free.map(f => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line2)"><b>${f.x.name}</b><span class="mut">${oName(f.x.org)} · 보유 ${f.n}건</span><span style="margin-left:auto">${btn(f.x.name + '(으)로 지정', 'cf-alt', `data-to="${f.x.id}" data-ids="${ids.join(',')}" data-mode="${mode}"`, 'xs out')}</span></div>`).join('') : '<div class="mut">없음</div>'}`,
+    foot: `<button class="btn" data-a="m-close">취소</button><button class="btn acc" data-a="cf-force" data-to="${to}" data-ids="${ids.join(',')}" data-mode="${mode}">그래도 ${mName(to)}에게 지정</button>`
+  });
+}
+Object.assign(ACT, {
+  'oa-assign': el => { const dbs = targetDbs(el).filter(d => !d.owner); if (!dbs.length) { err('미배정 DB를 체크해 주세요'); return; } pickMemberModal('설계사 지정', 'ORG-14', dbs, 'assign'); },
+  'oa-change': el => { const dbs = targetDbs(el).filter(d => d.owner); if (!dbs.length) { err('배정된 DB를 체크해 주세요'); return; } pickMemberModal('담당자 변경', 'ORG-17', dbs, 'change'); },
+  'pm-q': el => { topModal().v.q = el.value; mRefresh(); },
+  'pm-org': el => { topModal().v.org = el.value; mRefresh(); },
+  'pm-pick': el => { topModal().v.pick = el.dataset.id; mRefresh(); },
+  'pm-ok': el => { const m = topModal(); if (!m.v.pick) { err('지정할 사람을 골라 주세요'); return; } const x = mem(m.v.pick); const go1 = () => doAssign(m.v.ids, m.v.pick, el.dataset.mode); if (['휴직', '정지'].includes(x.status)) confirmBox({ title: '확인', msg: `${x.name}님은 ${x.status} 상태예요. 그래도 지정할까요?`, ok: '지정', onOk: go1 }); else go1(); },
+  'cf-alt': el => doAssign(el.dataset.ids.split(','), el.dataset.to, el.dataset.mode),
+  'cf-force': el => doAssign(el.dataset.ids.split(','), el.dataset.to, el.dataset.mode, true),
+  'oa-recall': el => {
+    const dbs = targetDbs(el).filter(d => d.owner); if (!dbs.length) { err('배정된 DB를 체크해 주세요'); return; }
+    const skip = dbs.filter(d => (d.status === '계약완료' && mem(d.owner).status !== '해촉') || d.as === '신청' || d.type === '직접 등록'); const ok = dbs.filter(d => !skip.includes(d));
+    modal({
+      title: '조직으로 회수', id: 'ORG-16', size: 'lg',
+      body: `<table class="tb mini"><thead><tr><th>고객</th><th>상품</th><th>현재 담당</th><th>상담상태</th><th>배정일시</th><th>처리</th></tr></thead><tbody>${dbs.map(d => `<tr><td>${esc(maskName(d.name))}</td><td>${esc(ofProd(d.prod).name)}</td><td>${mName(d.owner)}</td><td>${ofStChip(d.status)}</td><td class="mut">${d.assignAt}</td><td>${skip.includes(d) ? chip('건너뜀', 'r') : chip('회수', 'g')}</td></tr>`).join('')}</tbody></table>
+        ${skip.length ? `<div class="note o mt12">계약완료 · AS 신청 중 · 개인 직접 등록 DB ${skip.length}건은 건너뜁니다.</div>` : ''}<div class="note g mt8">회수하면 미배정으로 돌아가고, 기존 담당의 그 DB 일정은 취소됩니다.</div>`,
+      foot: `<button class="btn" data-a="m-close">취소</button><button class="btn dan f" data-a="rc-ok" data-ids="${ok.map(d => d.id).join(',')}" ${ok.length ? '' : 'disabled'}>${ok.length}건 회수</button>`
+    });
+  },
+  'rc-ok': el => { const ids = el.dataset.ids.split(',').filter(Boolean); ids.forEach(id => { const d = ofDb(id); D.sch.filter(s => s.db === id && s.owner === d.owner && s.status === '예정').forEach(s => s.status = '취소'); dbHist(d, '담당·배정', '회수', mName(d.owner), '미배정'); d.owner = ''; d.assignAt = ''; }); if (UI.ls[UI.tmp.orgDbKey]) UI.ls[UI.tmp.orgDbKey].sel = []; save(); closeModal(true); rerender(); toast(`${ids.length}건을 조직으로 회수했습니다`); },
+  'oa-transfer': el => {
+    const dbs = targetDbs(el); const ok = dbs.filter(d => !d.owner && d.as !== '신청'); if (!dbs.length) { err('DB를 체크해 주세요'); return; }
+    modal({
+      title: '관리 조직 변경', id: 'ORG-X-LEAD-TRANSFER', size: 'sm',
+      body: `<div class="note g mb12">미배정 DB ${ok.length}건을 옮깁니다.${dbs.length - ok.length ? ` 배정 중 · AS 신청 중 ${dbs.length - ok.length}건은 건너뛰어요.` : ''}</div>${fi('옮길 조직', sel('to', [['', '선택'], ...scopeOrgs().map(o => [o, oName(o)])]), { req: 1 })}${fi('사유', `<input class="inp" name="reason" maxlength="200" placeholder="선택 · 200자">`)}`,
+      foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="tf-ok" data-ids="${ok.map(d => d.id).join(',')}">옮기기</button>`
+    });
+  },
+  'tf-ok': el => { const o = fd(); if (!need(o, { to: '옮길 조직' })) return; const ids = el.dataset.ids.split(',').filter(Boolean); ids.forEach(id => { const d = ofDb(id); dbHist(d, '담당·배정', '관리 조직 변경', oName(d.org), oName(o.to), o.reason); d.org = o.to; }); if (UI.ls[UI.tmp.orgDbKey]) UI.ls[UI.tmp.orgDbKey].sel = []; save(); closeModal(true); rerender(); toast(`${ids.length}건을 ${oName(o.to)}(으)로 옮겼습니다`); },
+  'oh-open': el => {
+    const d = ofDb(el.dataset.id);
+    modal({
+      title: `DB 변경이력 — ${d.no}`, id: 'ORG-12', size: 'lg', v: { k: '전체' },
+      render: m => { const cats = ['전체', '담당·배정', '상담상태', '공급·등록']; const rows = m.v.k === '전체' ? d.hist : d.hist.filter(h => h.kind === m.v.k); return `<div class="cards">${cats.map(c => `<div class="sc ${m.v.k === c ? 'on' : ''}" data-a="oh-k" data-v="${c}"><div class="l">${c}</div><div class="v">${c === '전체' ? d.hist.length : d.hist.filter(h => h.kind === c).length}</div></div>`).join('')}</div><table class="tb mini"><thead><tr><th>일시</th><th>종류</th><th>내용</th><th>사유 / 메모</th><th>처리자</th></tr></thead><tbody>${rows.map(h => `<tr><td class="mut">${h.at}</td><td>${chip(h.kind, 'ln')}</td><td>${esc(h.item)}: ${esc(h.before || '—')} → ${esc(h.after || '—')}</td><td class="tx2">${esc(h.reason || '—')}</td><td>${esc(h.by)}</td></tr>`).join('')}</tbody></table>`; },
+      foot: `<button class="btn pri" data-a="m-close">닫기</button>`
+    });
+  },
+  'oh-k': el => { topModal().v.k = el.dataset.v; mRefresh(); }
+});
+
+/* =========================================================
+   설계사 전용 + 공용 화면 — 일정(FP-14 / ORG-X-SCHEDULE) · AS(FP-17 · 24 · 18) · 내 정보(FP-20 · 21) — of_fp.js
+   ========================================================= */
+/* ---------- 일정 (주 · 월) ---------- */
+function ofSchedule() {
+  const view = UI.tmp.schView || '주'; const base = UI.tmp.schBase ? parseD(UI.tmp.schBase) : TODAY;
+  const mine = D.sch.filter(s => s.owner === MEID());
+  const evCls = s => s.status === '취소' ? 'style="text-decoration:line-through;opacity:.55"' : '';
+  const evTag = s => `<div class="ev ${s.src === '공급업체 확정' ? 'o' : s.db ? '' : 'b'}" ${evCls(s)} data-a="sc-edit" data-id="${s.id}" title="${esc(s.kind)}">${s.time} ${s.db ? esc(ofDb(s.db).name) : esc(s.memo || s.kind)}</div>`;
+  let body = '', title = '';
+  if (view === '주') {
+    const mon = addD(base, -((base.getDay() + 6) % 7)); const days = Array.from({ length: 7 }, (_, i) => addD(mon, i));
+    const wk = mine.filter(s => days.some(d => ymd(d) === s.date));
+    title = `${mon.getMonth() + 1}월 ${mon.getDate()}일 ~ ${days[6].getMonth() + 1}월 ${days[6].getDate()}일`;
+    const hours = Array.from({ length: 13 }, (_, i) => 8 + i);
+    body = `<div class="mut mb8">${mon.getFullYear()}년 · 이번 주 일정 ${wk.filter(s => s.status !== '취소').length}건${wk.some(s => s.status === '취소') ? ` (취소 ${wk.filter(s => s.status === '취소').length}건 따로)` : ''}</div>
+      <div class="wk"><div class="h"></div>${days.map(d => `<div class="h ${ymd(d) === todayStr() ? 'pri' : ''}">${WD[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}</div>`).join('')}
+      ${hours.map(h => `<div class="t">${h}:00</div>${days.map(d => { const ev = mine.filter(s => s.date === ymd(d) && +s.time.slice(0, 2) === h); return `<div class="c" data-a="sc-slot" data-d="${ymd(d)}" data-t="${pad(h)}:00">${ev.map(evTag).join('')}</div>`; }).join('')}`).join('')}</div>`;
+  } else {
+    const first = new Date(base.getFullYear(), base.getMonth(), 1); const start = addD(first, -first.getDay());
+    title = `${base.getFullYear()}년 ${base.getMonth() + 1}월`;
+    body = `<div class="cal">${WD.map(w => `<div class="h">${w}</div>`).join('')}${Array.from({ length: 42 }, (_, i) => { const d = addD(start, i); const ev = mine.filter(s => s.date === ymd(d)).sort((a, b) => a.time < b.time ? -1 : 1); return `<div class="d ${d.getMonth() !== base.getMonth() ? 'o' : ''} ${ymd(d) === todayStr() ? 'td' : ''}" data-a="sc-slot" data-d="${ymd(d)}" data-t="10:00"><div class="n">${d.getDate()}</div>${ev.slice(0, 3).map(evTag).join('')}${ev.length > 3 ? `<div class="mut" style="font-size:11px">+${ev.length - 3}건</div>` : ''}</div>`; }).join('')}</div>`;
+  }
+  return {
+    menu: PR() + 'schedule', t: isOrg() ? '내 일정' : '일정', s: '방문 상담 · 전화 · 계약 일정을 관리합니다. 주황색은 공급업체 확정 일정이에요.',
+    a: `<div class="seg">${['주', '월'].map(v => `<button class="${view === v ? 'on' : ''}" data-a="sc-view" data-v="${v}">${v}</button>`).join('')}</div>` + btn(`${ic('plus')} 일정 추가`, 'sc-new', '', 'pri'),
+    b: `<div class="row mb12">${btn('‹', 'sc-move', 'data-v="-1"', 'sm')}<b style="font-size:16px;min-width:200px;text-align:center">${title}</b>${btn('›', 'sc-move', 'data-v="1"', 'sm')}${btn('오늘', 'sc-today', '', 'sm')}
+      <span class="row" style="margin-left:auto;font-size:12px"><span class="ev">DB 일정</span><span class="ev o">공급업체 확정</span><span class="ev b">개인 일정</span></span></div>${body}`
+  };
+}
+Object.assign(ACT, {
+  'sc-view': el => { UI.tmp.schView = el.dataset.v; rerender(); },
+  'sc-move': el => { const b = UI.tmp.schBase ? parseD(UI.tmp.schBase) : TODAY; UI.tmp.schBase = ymd((UI.tmp.schView || '주') === '주' ? addD(b, 7 * el.dataset.v) : addM(new Date(b.getFullYear(), b.getMonth(), 1), +el.dataset.v)); rerender(); },
+  'sc-today': () => { UI.tmp.schBase = ''; rerender(); },
+  'sc-slot': (el, e) => { if (e.target.closest('.ev')) return; ACT['sc-new']({ dataset: {} }); setTimeout(() => { const d = $('.md [name="date"]'), t = $('.md [name="time"]'); if (d) d.value = el.dataset.d.replace(/\./g, '-'); if (t) t.value = el.dataset.t; }, 0); }
+});
+
+/* ---------- FP-17 AS 목록 · FP-24 대상 선택 · FP-18 AS 상세 ---------- */
+function fpAs() {
+  const rows = D.asr.filter(a => a.by === 'm1' || (ofDb(a.db) || {}).owner === 'm1');
+  return {
+    t: 'AS', s: '내가 낸 AS와 지금 담당 DB의 AS입니다. 승인된 AS는 고객명 · DB번호가 비공개로 바뀌어요.',
+    a: btn(`${ic('plus')} AS 신청`, 'as-pick', '', 'pri'),
+    b: LIST('fp-as', {
+      rows, cards: [{ k: 'all', l: '전체' }, ...['신청', '승인', '반려', 'AS 신청 취소'].map(s => ({ k: s, l: s, fn: r => r.status === s }))],
+      filters: [{ k: 'reason', l: '사유', opts: OF_ASR }], search: { ph: 'AS번호 · 사유 · 신청자', keys: ['id', 'reason', r => mName(r.by)] }, defSort: { k: 'at', d: -1 },
+      click: r => `data-a="as-view" data-id="${r.id}"`,
+      cols: [
+        { k: 'id', l: 'AS번호', r: r => `<span class="mut">${r.id}</span>` }, { k: 'db', l: 'DB번호', r: r => r.status === '승인' ? '<span class="mut">비공개(AS 승인)</span>' : r.db },
+        { k: 'name', l: '고객명', sort: false, r: r => r.status === '승인' ? '<span class="mut">비공개</span>' : esc(maskName(ofDb(r.db).name)) }, { k: 'prod', l: '상품', sort: false, r: r => esc(ofProd(ofDb(r.db).prod).name) },
+        { k: 'reason', l: '사유' }, { k: 'round', l: '차수', al: 'c', r: r => r.round + '차' }, { k: 'at', l: '신청일시', r: r => `<span class="mut">${r.at}</span>${r.late ? ' ' + chip('마감 지난 신청', 'r') : ''}` },
+        { k: 'by', l: '신청자', r: r => mName(r.by) }, { k: 'status', l: '상태', r: r => ofAsChip(r.status) },
+        { k: 'a', l: '', sort: false, r: r => r.status === '신청' && r.by === 'm1' ? btn('신청 취소', 'as-cancel', `data-id="${r.id}"`, 'xs') : r.status === '반려' ? btn('재신청', 'as-new', `data-id="${r.db}"`, 'xs out') : '' }
+      ]
+    })
+  };
+}
+Object.assign(ACT, {
+  'as-pick': () => {
+    const rows = D.dbs.filter(d => d.owner === MEID() && d.prod && !['신청', '승인'].includes(d.as));
+    modal({
+      title: 'AS 신청 대상 DB 선택', id: 'FP-24', size: 'lg', v: { q: '' },
+      render: m => { const q = m.v.q; const list = rows.filter(d => !q || d.name.includes(q) || d.no.includes(q)); return `<label class="srch" style="max-width:none">${ic('search')}<input id="ap-q" data-in="ap-q" value="${esc(q)}" placeholder="고객명 · DB번호"></label>
+        <div class="tbl-wrap mt12" style="max-height:380px"><table class="tb mini"><thead><tr><th>DB번호</th><th>고객명</th><th>상품</th><th>공급일</th><th>AS 마감</th><th></th></tr></thead><tbody>
+        ${list.map(d => { const late = d.asDue < nowStr(); return `<tr><td>${d.no}</td><td>${esc(d.name)}</td><td>${esc(ofProd(d.prod).name)}</td><td class="mut">${d.supplyAt.slice(0, 10)}</td><td class="${late ? 'red' : ''}">${d.asNo ? '—' : d.asDue.slice(0, 10)}${late && !d.asNo ? ' (지남)' : ''}</td><td class="r">${d.asNo ? chip('AS 불가') : btn('AS 신청', 'as-pick-ok', `data-id="${d.id}"`, 'xs pri')}</td></tr>`; }).join('')}</tbody></table></div>`; },
+      foot: `<button class="btn" data-a="m-close">닫기</button>`
+    });
+  },
+  'ap-q': el => { topModal().v.q = el.value; mRefresh(); },
+  'as-pick-ok': el => { closeModal(); ACT['as-new'](el); },
+  'as-cancel': el => { const a = D.asr.find(x => x.id === el.dataset.id); confirmBox({ title: 'AS 신청 취소', msg: `${a.id} AS 신청을 취소합니다.`, ok: '신청 취소', onOk: () => { a.status = 'AS 신청 취소'; const d = ofDb(a.db); d.as = ''; dbHist(d, 'AS', 'AS 신청 취소', '신청', ''); save(); closeModal(true); rerender(); toast('AS 신청을 취소했습니다'); } }); },
+  'as-view': el => {
+    const a = D.asr.find(x => x.id === el.dataset.id); const d = ofDb(a.db); const p = ofProd(d.prod); const hide = a.status === '승인' && !isOrg();
+    modal({
+      title: `AS 상세 — ${a.id}`, id: isOrg() ? 'ORG-23' : 'FP-18', size: 'lg',
+      body: `<div class="row mb12">${ofAsChip(a.status)} ${a.late ? chip('마감 지난 신청', 'r') : ''}</div>
+        <div class="card p" style="box-shadow:none">${kv([['DB번호', hide ? '<span class="mut">비공개(AS 승인)</span>' : d.no], ['고객', hide ? '<span class="mut">비공개</span>' : esc(d.name)], ['상품', `${esc(p.name)} · ${esc(d.sup)}`], ['AS 마감', d.asDue], ...(isOrg() ? [['담당 설계사', `${mName(d.owner)} · ${oName(d.org)}`], ['승인 당시 담당', a.status === '승인' ? mName(a.ownerAt) : '—']] : [])])}</div>
+        ${a.result ? `<div class="note ${a.status === '승인' ? '' : 'r'} mt12"><b>최근 처리 결과: ${a.status}</b> · ${a.result.at} · ${esc(a.result.by)}<br>${esc(a.result.opinion)}</div>` : '<div class="note o mt12">공급업체 심사 대기 중이에요.</div>'}
+        <div class="card p mt12" style="box-shadow:none"><h3>${a.round}차 신청 내용</h3>${kv([['AS 사유', esc(a.reason)], ['상세 설명', esc(a.desc)], ['대체 받을 곳', a.replace], ['신청자', mName(a.by)], ['신청일시', a.at], ['증빙', hide ? '<span class="mut">비공개</span>' : `${a.files}건 ${btn(ic('play'), 'noop', '', 'xs')}`]])}</div>`,
+      foot: `${a.status === '신청' && (a.by === MEID() || isOrg()) ? `<button class="btn l" data-a="as-cancel" data-id="${a.id}">신청 취소</button>` : ''}${a.status === '반려' && (d.owner === MEID() || isOrg()) ? `<button class="btn l out" data-a="as-new2" data-id="${d.id}">재신청</button>` : ''}<button class="btn pri" data-a="m-close">닫기</button>`
+    });
+  },
+  'as-new2': el => { closeModal(); ACT['as-new'](el); }
+});
+
+/* ---------- 내 정보 (FP-20 · 21 / ORG-29 · 30) ---------- */
+function ofMe() {
+  const m = ME();
+  return {
+    t: '내 정보', s: isOrg() ? '조직 관리자 첫 화면입니다. 아이디 · 관리 조직 · 권한은 조직 전산관리자가 관리해요.' : '로그인 뒤 첫 화면입니다. 아이디(사번)는 바꿀 수 없어요.',
+    a: btn(`${ic('edit')} 내 정보 수정`, 'go', `data-to="${PR()}me-edit"`, 'pri') + btn(`${ic('key')} 비밀번호 ${isOrg() ? '변경' : '재설정'}`, 'go', `data-to="${PR()}pw"`),
+    b: `<div class="grid2" style="align-items:start"><div class="card p"><h3>${ic('user')} 내 정보</h3>${kv([['아이디(사번)', `<b>${m.loginId}</b>`], ['이름', m.name], ['연락처', fmtPhone(m.phone)], ['이메일', m.email], ['생년월일', m.birth], ['직급', m.rank], ['직책', m.pos], [isOrg() ? '관리 조직' : '소속', oName(m.org) + (isOrg() ? ' (아래 조직 전체)' : '')], ['비밀번호', `•••••••• <span class="mut">최근 변경 ${m.pwAt}</span>`]])}</div>
+      <div><div class="card p"><h3>${ic('shield')} 권한</h3>${kv([['역할', m.role], ...(isOrg() ? [['회사 관리자', chip('예', 'g')], ['권한 세트', m.permSet], ['위임 기능', '<span class="mut">없음 (회사 관리자 — 전체 사용)</span>']] : [['권한 세트', m.permSet]])])}</div>
+      <div class="card p mt12"><h3>${ic('bell')} 알림톡</h3>${kv([['배정 · 회수', m.alim.assign ? '받음' : '안 받음'], ['일정', m.alim.sched ? '받음' : '안 받음'], ['AS 결과', m.alim.as ? '받음' : '안 받음'], ['구매 · 입금', m.alim.buy ? '받음' : '안 받음']])}</div>
+      <div class="card p mt12"><h3>${ic('clock')} 최근 로그인</h3><div>${m.last}</div></div></div></div>`
+  };
+}
+function ofMeEdit() {
+  const m = ME();
+  return {
+    menu: PR() + 'me', crumb: [isOrg() ? '조직 관리 Portal' : '설계사 Portal', '내 정보', '내 정보 수정'],
+    t: '내 정보 수정', s: '이름 · 이메일 · 연락처 · 생년월일 · 알림톡만 고칠 수 있어요. 직급 · 직책 · 소속 · 권한은 조회만.',
+    a: btn(`${ic('back')} 내 정보`, 'go', `data-to="${PR()}me"`),
+    b: INFO('me', {
+      title: '기본 정보', next: { l: '내 정보', to: PR() + 'me' },
+      fields: [{ k: 'loginId', l: '아이디(사번)', v: m.loginId, edit: false }, { k: 'name', l: '이름', v: m.name, req: 1 }, { k: 'email', l: '이메일', v: m.email }, { k: 'birth', l: '생년월일', v: m.birth, ph: 'YYYY.MM.DD' },
+      { k: 'phone', l: '대표 휴대폰', v: m.phone, show: fmtPhone, hint: '바꾸면 새 번호로 휴대폰 인증 후 저장돼요 (데모: 바로 저장)', req: 1 }, { k: 'rank', l: '직급', v: m.rank, edit: false }, { k: 'pos', l: '직책', v: m.pos, edit: false }, { k: 'org', l: '소속', v: oName(m.org), edit: false }],
+      validate: o => /^01\d{8,9}$/.test(o.phone.replace(/\D/g, '')) ? '' : '휴대폰 번호를 확인해 주세요',
+      onSave: (o, ch) => { o.phone = o.phone.replace(/\D/g, ''); Object.assign(m, o); m.hist.unshift({ at: nowStr(), src: '계정', kind: '정보', item: ch.join(', '), before: '', after: '', reason: '본인 수정', by: m.name + ' (본인)' }); }
+    }) + `<div class="card p mt12"><h3>알림톡으로 받을 알림</h3><div class="row w">${[['assign', '배정 · 회수'], ['sched', '일정'], ['as', 'AS 결과'], ['buy', '구매 · 입금']].map(([k, l]) => `<label class="chk"><input type="checkbox" data-ch="me-alim" data-k="${k}" ${m.alim[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>`
+  };
+}
+ACT['me-alim'] = el => { ME().alim[el.dataset.k] = el.checked; save(); toast('알림톡 설정을 저장했습니다'); };
+
+/* =========================================================
+   조직 관리자 전용 — DB 이력 · AS 현황 · 조직원 · 조직 · 감사 · 권한 · 코드 · 회사 · 계약 (of_org.js)
+   ========================================================= */
+/* ---------- ORG-20 DB 이력 · ORG-21 상세 ---------- */
+function orgDbHist() {
+  const rows = D.dbs.flatMap(d => d.hist.map((h, i) => ({ ...h, id: d.id + '#' + i, db: d.id, name: d.name, sup: d.sup, owner: d.owner })));
+  const cat = h => h.item.includes('공급') || h.item.includes('직접 등록') ? '조직 공급' : h.item === '배정' ? '배정' : h.item === '회수' ? '회수' : h.item === '담당자 변경' ? '담당자 변경' : h.item === '관리 조직 변경' ? '관리 조직 변경' : h.kind === '상담상태' ? '상담' : h.kind === '일정' ? '일정' : h.kind === 'AS' ? 'AS' : h.kind === '첨부' ? '첨부' : '기타';
+  return {
+    t: 'DB 관리 — DB 이력', s: '조직 DB에 일어난 공급 · 배정 · 회수 · 상담 · 일정 · AS 이력을 모아 봅니다.',
+    b: LIST('org-dbh', {
+      rows, cards: ['전체', '조직 공급', '배정', '회수', '담당자 변경', '관리 조직 변경', '상담', '일정', 'AS', '첨부'].map(c => ({ k: c, l: c, fn: c === '전체' ? null : r => cat(r) === c })),
+      filters: [{ k: 'sup', l: '공급업체', opts: [...new Set(D.products.map(p => p.sup))] }, { k: 'owner', l: '담당 설계사', opts: D.members.map(m => [m.id, m.name]) }],
+      date: { f: 'at', def: '30d' }, search: { ph: 'DB 번호 · 고객명 · 처리자', keys: ['db', 'name', 'by'] }, defSort: { k: 'at', d: -1 },
+      click: r => `data-a="dh-open" data-id="${r.db}"`,
+      cols: [{ k: 'at', l: '일시', r: r => `<span class="mut">${r.at}</span>` }, { k: 'cat', l: '구분', sv: cat, r: r => chip(cat(r), 'ln') }, { k: 'db', l: 'DB번호' }, { k: 'name', l: '고객명', r: r => esc(maskName(r.name)) },
+      { k: 'item', l: '내용', r: r => `${esc(r.item)}: ${esc(r.before || '—')} → <b>${esc(r.after || '—')}</b>` }, { k: 'by', l: '처리자' }]
+    })
+  };
+}
+ACT['dh-open'] = el => {
+  const d = ofDb(el.dataset.id);
+  modal({ title: `DB 이력 상세 — ${d.no}`, id: 'ORG-21', size: 'lg', body: `<div class="card p mb12" style="box-shadow:none">${kv([['연락처', maskPhone(d.phone)], ['생년월일', d.birth || '—'], ['성별', d.gender || '—'], ['지역', d.region], ['상품', esc(ofProd(d.prod).name)], ['지금 담당', d.owner ? mName(d.owner) : '미배정'], ['상담 상태', ofStChip(d.status)], ['AS', d.as || '—']])}</div><div class="tl">${d.hist.map(h => `<div class="e"><div>${chip(h.kind, 'ln')} ${esc(h.item)}: ${esc(h.before || '—')} → <b>${esc(h.after || '—')}</b></div><div class="t">${h.at} · ${esc(h.by)}</div></div>`).join('')}</div>`, foot: `<button class="btn pri" data-a="m-close">닫기</button>` });
+};
+
+/* ---------- ORG-22 AS 현황 ---------- */
+function orgAs() {
+  return {
+    t: 'AS 현황', s: '관리 범위 안 AS 신청 · 결과입니다. 승인 건도 고객명 · DB번호 · 증빙을 볼 수 있어요.',
+    b: LIST('org-as', {
+      rows: D.asr, cards: [{ k: 'all', l: '전체' }, ...['신청', '승인', '반려', 'AS 신청 취소'].map(s => ({ k: s, l: s === '반려' ? '반려 (재신청 가능)' : s, fn: r => r.status === s }))],
+      filters: [{ k: 'sup', l: '공급업체', opts: [...new Set(D.products.map(p => p.sup))], fn: (r, v) => ofDb(r.db).sup === v }], search: { ph: 'DB번호 · 고객명 · AS번호 · 신청자', keys: ['id', 'db', r => ofDb(r.db).name, r => mName(r.by)] }, defSort: { k: 'at', d: -1 },
+      click: r => `data-a="as-view" data-id="${r.id}"`,
+      cols: [{ k: 'id', l: 'AS번호', r: r => `<span class="mut">${r.id}</span>` }, { k: 'db', l: 'DB번호' }, { k: 'name', l: '고객명', sort: false, r: r => esc(maskName(ofDb(r.db).name)) },
+      { k: 'owner', l: '담당 설계사 (소속)', sort: false, r: r => { const d = ofDb(r.db); return d.owner ? `${mName(d.owner)} <span class="mut">${oName(d.org)}</span>` : '미배정'; } }, { k: 'ownerAt', l: '승인 당시 담당', sort: false, r: r => r.status === '승인' ? mName(r.ownerAt) : '<span class="mut">—</span>' },
+      { k: 'reason', l: '사유' }, { k: 'round', l: '차수', al: 'c', r: r => r.round + '차' }, { k: 'at', l: '신청일시', r: r => `<span class="mut">${r.at}</span>` }, { k: 'status', l: '상태', r: r => ofAsChip(r.status) }]
+    })
+  };
+}
+
+/* ---------- ORG-24 조직원 목록 · ORG-32 상세 · X-MEMBER-EDIT · ORG-25 · X-MANAGER-REGISTER · ORG-26 ---------- */
+function orgMembers() {
+  return {
+    t: '조직원 관리', s: '관리 범위 안 설계사 · 조직 관리자입니다. 상태는 회원 처리 결과로 바뀌어요 (해촉 · 정지 · 정지 해제).',
+    a: btn(`${ic('plus')} 조직 관리자 등록 *`, 'go', 'data-to="org-mgr-new"') + btn(`${ic('plus')} 설계사 등록`, 'mb-new', '', 'pri'),
+    b: LIST('org-mem', {
+      rows: D.members.map(m => ({ ...m, dbn: D.dbs.filter(d => d.owner === m.id).length })),
+      cards: [{ k: 'all', l: '전체 (해촉 제외)', fn: r => r.status !== '해촉' }, ...['활동', '휴직', '정지', '해촉'].map(s => ({ k: s, l: s, fn: r => r.status === s }))],
+      filters: [{ k: 'role', l: '역할', opts: ['설계사', '조직 관리자'] }, { k: 'org', l: '소속 조직', opts: scopeOrgs().map(o => [o, oName(o)]), fn: (r, v) => subOrgs(v).includes(r.org) }],
+      search: { ph: '이름 · 사번 · 연락처', keys: ['name', 'loginId', 'phone'] },
+      click: r => `data-a="go" data-to="org-member/${r.id}"`,
+      cols: [{ k: 'name', l: '이름', r: r => `<b>${r.name}</b>${r.id === MEID() ? ' ' + chip('나', 't') : ''}` }, { k: 'loginId', l: '사번', r: r => `<span class="mut">${r.loginId}</span>` }, { k: 'role', l: '역할' },
+      { k: 'org', l: '소속', sv: r => oName(r.org), r: r => oName(r.org) }, { k: 'rank', l: '직급' }, { k: 'pos', l: '직책' }, { k: 'phone', l: '연락처', r: r => maskPhone(r.phone) },
+      { k: 'dbn', l: '보유 DB', al: 'r' }, { k: 'status', l: '상태', r: r => ofMemChip(r.status) }, { k: 'joinAt', l: '입사일' }]
+    })
+  };
+}
+function orgMember(id) {
+  const m = mem(id); if (!m) return { t: '없는 조직원' };
+  const t = tabOf('mt-' + id, 'info'); let body = '';
+  if (t === 'info') body = kv([['아이디', m.loginId], ['사번', m.loginId], ['이름', m.name], ['이메일', m.email], ['생년월일', m.birth], ['성별', m.gender], ['입사일', m.joinAt], ['소속 조직', oName(m.org)], ['직급', m.rank], ['직책', m.pos], ['역할', m.role], ['권한 세트', m.permSet], ['보유 DB', D.dbs.filter(d => d.owner === m.id).length + '건'], ['최근 로그인', m.last]]);
+  if (t === 'contact') body = `<table class="tb mini"><thead><tr><th>구분</th><th>번호</th><th>메모</th><th>대표</th></tr></thead><tbody><tr><td>휴대폰</td><td>${maskPhone(m.phone)}</td><td>—</td><td>${chip('대표', 't')}</td></tr></tbody></table>
+    <h3 class="mt16">알림톡</h3>${kv([['배정 · 회수', m.alim.assign ? '받음' : '안 받음'], ['일정', m.alim.sched ? '받음' : '안 받음'], ['AS 결과', m.alim.as ? '받음' : '안 받음'], ['구매 · 입금', m.alim.buy ? '받음' : '안 받음']])}<div class="note g mt12">연락처 · 알림톡은 본인이 내 정보에서 관리해요 (조회만).</div>`;
+  if (t === 'hist') body = `<table class="tb mini"><thead><tr><th>일시</th><th>출처</th><th>구분</th><th>항목</th><th>이전 → 이후</th><th>사유</th><th>처리자</th></tr></thead><tbody>${m.hist.map(h => `<tr><td class="mut">${h.at}</td><td>${h.src}</td><td>${h.kind}</td><td>${esc(h.item)}</td><td>${esc(h.before || '—')} → ${esc(h.after || '—')}</td><td class="tx2">${esc(h.reason || '—')}</td><td>${esc(h.by)}</td></tr>`).join('')}</tbody></table>`;
+  if (t === 'deleg') body = '<div class="empty">위임받은 기능이 없습니다</div>';
+  if (t === 'prev') body = '<div class="empty">이전 계정이 없습니다</div>';
+  const self = m.id === MEID();
+  return {
+    menu: 'org-members', crumb: ['조직 관리 Portal', '조직원 관리', '조직원 상세'],
+    t: `${m.name} ${ofMemChip(m.status)}`, s: `${m.loginId} · ${oName(m.org)} · ${m.rank} · ${m.pos} · 입사 ${m.joinAt}`,
+    a: btn(`${ic('back')} 조직원 목록`, 'go', 'data-to="org-members"') + (self ? '' : btn(`${ic('edit')} 수정 · 처리`, 'go', `data-to="org-member-edit/${m.id}"`) + btn('회원 처리', 'mb-act', `data-id="${m.id}"`, m.status === '해촉' ? 'out' : 'dan')),
+    b: `<div class="card p">${TABS('mt-' + id, [['info', '기본 정보'], ['contact', '연락처 · 알림톡'], ['hist', '이력', m.hist.length], ['deleg', '위임'], ['prev', '이전 계정']], 'info')}${body}</div>`
+  };
+}
+function orgMemberEdit(id) {
+  const m = mem(id);
+  return {
+    menu: 'org-members', crumb: ['조직 관리 Portal', '조직원 관리', '조직원 수정 · 처리'],
+    t: `조직원 수정 · 처리 — ${m.name}`, s: '조직 전산관리자의 계정 수정과 같은 처리 · 같은 이력입니다.',
+    a: btn(`${ic('back')} 조직원 상세`, 'go', `data-to="org-member/${id}"`),
+    b: INFO('mem-' + id, {
+      title: '기본 정보', next: { l: '조직원 상세', to: 'org-member/' + id },
+      fields: [{ k: 'name', l: '이름', v: m.name, req: 1 }, { k: 'email', l: '이메일', v: m.email }, { k: 'loginId', l: '사번', v: m.loginId, edit: false }, { k: 'birth', l: '생년월일', v: m.birth }, { k: 'joinAt', l: '입사일', v: m.joinAt },
+      { k: 'org', l: '소속 조직', v: m.org, type: 'select', opts: scopeOrgs().map(o => [o, oName(o)]), show: oName }, { k: 'rank', l: '직급', v: m.rank, type: 'select', opts: D.codes.find(c => c.id === 'RANK').vals.filter(v => v.use).map(v => v.name) },
+      { k: 'pos', l: '직책', v: m.pos, type: 'select', opts: D.codes.find(c => c.id === 'POS').vals.filter(v => v.use).map(v => v.name) }, { k: 'permSet', l: '권한 세트', v: m.permSet, type: 'select', opts: D.permSets.filter(p => p.role === m.role).map(p => p.name) }],
+      onSave: (o, ch) => { const before = { ...m }; Object.assign(m, o); ch.forEach(l => m.hist.unshift({ at: nowStr(), src: '계정', kind: '정보', item: l, before: '', after: '', reason: '', by: byLabel() })); }
+    }) + `<div class="card p mt12"><h3>계정 처리</h3><div class="row">${btn('비밀번호 초기화', 'mb-reset', `data-id="${id}"`)}${btn('회원 처리 (해촉 · 정지)', 'mb-act', `data-id="${id}"`, 'dan')}</div><div class="note g mt12">비밀번호 초기화 = 대표 휴대폰 숫자로 바뀌고, 문자 안내는 하지 않아요.</div></div>`
+  };
+}
+ACT['mb-reset'] = el => { const m = mem(el.dataset.id); confirmBox({ title: '비밀번호 초기화', msg: `${m.name}님의 비밀번호를 대표 휴대폰 숫자로 초기화합니다.`, ok: '초기화', onOk: () => { m.hist.unshift({ at: nowStr(), src: '계정', kind: '계정', item: '비밀번호 초기화', before: '', after: '', reason: '', by: byLabel() }); save(); toast('초기화했습니다'); } }); };
+ACT['mb-new'] = () => modal({
+  title: '설계사 등록', id: 'ORG-25', size: 'lg',
+  body: `<div class="fsec" style="border:0;padding-top:0"><h4><span class="n">1</span> 계정</h4>${fi('아이디(사번)', `<div class="ig"><input class="inp" name="loginId" id="mb-id" placeholder="예: HB2499"><button class="btn" data-a="mb-chk">중복 확인</button></div>`, { req: 1, hint: '<span id="mb-chk">임시 비밀번호 = 대표 휴대폰 숫자 (문자 안내 없음) · 등록 후 아이디 변경 불가</span>' })}</div>
+    <div class="fsec"><h4><span class="n">2</span> 기본 정보</h4><div class="grid2">${fi('이름', inp('name'), { req: 1 })}${fi('대표 휴대폰', inp('phone', '', '010-0000-0000'), { req: 1, hint: '로그인 인증 · 알림톡 번호 — 등록 후 변경은 본인만' })}
+    ${fi('이메일', inp('email'))}${fi('생년월일', inp('birth', '', 'YYYY.MM.DD'))}${fi('입사일', `<input class="inp" type="date" name="joinAt" value="${ymd(TODAY).replace(/\./g, '-')}">`)}${fi('성별', `<div style="padding-top:8px">${rdo('gender', '남', '남')}${rdo('gender', '여', '여')}</div>`)}
+    ${fi('소속 조직', sel('org', [['', '선택'], ...scopeOrgs().map(o => [o, oName(o)])]), { req: 1 })}${fi('직급', sel('rank', D.codes.find(c => c.id === 'RANK').vals.map(v => v.name), '사원'))}</div></div>
+    <div class="fsec"><h4><span class="n">3</span> 알림톡으로 받을 알림</h4>${cbx('al[]', 'assign', '배정 · 회수', 1)}${cbx('al[]', 'sched', '일정', 1)}${cbx('al[]', 'as', 'AS 결과', 1)}${cbx('al[]', 'buy', '구매 · 입금', 1)}</div>`,
+  foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="mb-save" data-role="설계사">등록</button>`
+});
+ACT['mb-chk'] = () => { const v = ($('#mb-id').value || '').trim().toUpperCase(); if (!/^[A-Z0-9._-]{3,50}$/.test(v)) { err('아이디는 영문 · 숫자 · . _ - 3~50자예요'); return; } if (D.members.some(m => m.loginId === v)) { err('이미 있는 아이디입니다'); return; } $('#mb-chk').innerHTML = `<span class="grn">${ic('check')} 쓸 수 있는 아이디입니다</span>`; $('#mb-id').dataset.ok = v; };
+ACT['mb-save'] = el => {
+  const root = el.closest('.md') || $('#mgrf'); const o = fd(root); if (!need(o, { loginId: '아이디', name: '이름', phone: '대표 휴대폰', org: '소속 조직' }, root)) return;
+  if ((root.querySelector('#mb-id') || {}).dataset.ok !== o.loginId.toUpperCase()) { err('아이디 [중복 확인]을 먼저 해 주세요'); return; }
+  const ph = o.phone.replace(/\D/g, ''); if (!/^01\d{8,9}$/.test(ph)) { err('휴대폰 번호를 확인해 주세요'); return; }
+  const id = 'm' + (D.members.length + 30); const role = el.dataset.role;
+  D.members.push({ id, loginId: o.loginId.toUpperCase(), name: o.name, role, org: o.org, rank: o.rank || '사원', pos: role === '설계사' ? '팀원' : '팀장', status: '활동', phone: ph, email: o.email, birth: o.birth, gender: o.gender, joinAt: (o.joinAt || '').replace(/-/g, '.'), last: '', pwAt: todayStr(), permSet: role === '설계사' ? '설계사 기본' : '조직 관리자 기본', alim: { assign: (o.al || []).includes('assign'), sched: (o.al || []).includes('sched'), as: (o.al || []).includes('as'), buy: (o.al || []).includes('buy') }, hist: [{ at: nowStr(), src: '계정', kind: '등록', item: '계정 생성', before: '', after: role, reason: '', by: byLabel() }] });
+  save(); if (el.closest('.md')) closeModal(); toast(`${o.name}님을 ${role}로 등록했습니다 — 임시 비밀번호는 휴대폰 숫자`, { next: { l: '조직원 상세', to: 'org-member/' + id } }); if (!el.closest('.md')) go('org-members'); else rerender();
+};
+function orgMgrNew() {
+  return {
+    menu: 'org-members', crumb: ['조직 관리 Portal', '조직원 관리', '조직 관리자 등록'],
+    t: '조직 관리자 등록 *', s: '회사 관리자 · 위임받은 관리자만 쓸 수 있어요. 조직 전산관리자가 역할을 조직 관리자로 고를 때와 같은 입력입니다.',
+    a: btn(`${ic('back')} 조직원 목록`, 'go', 'data-to="org-members"'),
+    b: `<div class="card p" style="max-width:760px" id="mgrf">${fi('아이디', `<div class="ig"><input class="inp" name="loginId" id="mb-id" placeholder="영문 · 숫자 · . _ - 3~50자"><button class="btn" data-a="mb-chk">중복 확인</button></div>`, { req: 1, hint: '<span id="mb-chk">등록 후 변경 불가</span>' })}
+      <div class="grid2">${fi('이름', inp('name'), { req: 1 })}${fi('대표 휴대폰', inp('phone', '', '010-0000-0000'), { req: 1 })}${fi('이메일', inp('email'))}${fi('생년월일', inp('birth'))}${fi('입사일', `<input class="inp" type="date" name="joinAt">`)}${fi('성별', `<div style="padding-top:8px">${rdo('gender', '남', '남')}${rdo('gender', '여', '여')}</div>`)}
+      ${fi('소속 조직', sel('org', [['', '선택'], ...scopeOrgs().map(o => [o, oName(o)])]), { req: 1 })}${fi('직급', sel('rank', D.codes.find(c => c.id === 'RANK').vals.map(v => v.name), '팀장'))}</div>
+      <div class="mb12">${cbx('al[]', 'assign', '배정 · 회수', 1)}${cbx('al[]', 'sched', '일정', 1)}${cbx('al[]', 'as', 'AS 결과', 1)}${cbx('al[]', 'buy', '구매 · 입금', 1)}</div>
+      <div class="note g">등록 뒤 조직도의 [조직 관리자]에서 맡을 조직을 지정해요.</div><div class="row mt16" style="justify-content:flex-end">${btn('취소', 'go', 'data-to="org-members"')}${btn('등록', 'mb-save', 'data-role="조직 관리자"', 'pri')}</div></div>`
+  };
+}
+ACT['mb-act'] = el => {
+  const m = mem(el.dataset.id); const n = D.dbs.filter(d => d.owner === m.id).length;
+  modal({
+    title: '회원 처리', id: 'ORG-26', size: 'lg', v: { mode: m.status === '정지' ? 'unsuspend' : 'A' },
+    render: v => `<div class="card p mb12" style="box-shadow:none">${kv([['이름', m.name], ['아이디 · 사번', m.loginId], ['소속', oName(m.org)], ['역할', m.role], ['현재 상태', ofMemChip(m.status)], ['보유 DB', n + '건']])}</div>
+      ${m.status === '해촉' ? '<div class="note g">이미 해촉된 계정이에요.</div>' : `<div class="seg mb12">${(m.status === '정지' ? [['unsuspend', '정지 해제'], ['A', 'A. 해촉']] : [['A', 'A. 해촉 · 보유 DB 조직 귀속'], ['B', 'B. 계정 정지 (DB 유지)']]).map(([k, l]) => `<button class="${v.v.mode === k ? 'on' : ''}" data-a="ma-mode" data-v="${k}">${l}</button>`).join('')}</div>
+      ${v.v.mode === 'A' ? `<div class="note r">해촉하면 로그인이 막히고, 보유 DB ${n}건은 소속 조직(${oName(m.org)})의 미배정으로 돌아갑니다. 예정 일정은 취소돼요.</div>` : v.v.mode === 'B' ? `<div class="note o">정지하면 로그인만 막히고 DB · 담당 · 상담 메모 · AS · 일정은 모두 그대로 유지돼요.</div>` : '<div class="note">정지를 풀고 다시 활동 상태로 바꿉니다.</div>'}
+      ${fi('사유', ta('reason', '', '처리 사유'), { req: v.v.mode !== 'unsuspend' })}`}`,
+    foot: m.status === '해촉' ? `<button class="btn pri" data-a="m-close">닫기</button>` : `<button class="btn" data-a="m-close">취소</button><button class="btn dan f" data-a="ma-ok" data-id="${m.id}">처리</button>`
+  });
+};
+ACT['ma-mode'] = el => { topModal().v.mode = el.dataset.v; mRefresh(); };
+ACT['ma-ok'] = el => {
+  const md = topModal(), m = mem(el.dataset.id), o = fd(), mode = md.v.mode;
+  if (mode !== 'unsuspend' && !o.reason) { need(o, { reason: '사유' }); return; }
+  const before = m.status;
+  if (mode === 'A') { m.status = '해촉'; D.dbs.filter(d => d.owner === m.id).forEach(d => { dbHist(d, '담당·배정', '담당 해제 (해촉)', m.name, '미배정'); d.owner = ''; }); D.sch.filter(s => s.owner === m.id && s.status === '예정').forEach(s => s.status = '취소'); }
+  if (mode === 'B') m.status = '정지'; if (mode === 'unsuspend') m.status = '활동';
+  m.hist.unshift({ at: nowStr(), src: '계정', kind: '상태', item: '상태', before, after: m.status, reason: o.reason || '', by: byLabel() });
+  save(); closeModal(); rerender(); toast(`${m.name}: ${before} → ${m.status}`);
+};
+
+/* ---------- ORG-27 조직도 · ORG-28 추가 · 수정 · ORG-33 조직 이력 ---------- */
+function orgChart() {
+  const selId = UI.tmp.orgSel || 'O0'; const o = D.orgs.find(x => x.id === selId);
+  const node = x => `<div class="nd ${x.id === selId ? 'on' : ''}" data-a="oc-sel" data-id="${x.id}">${ic(x.parent ? 'users' : 'bld')} ${esc(x.name)} <span class="mut" style="font-size:11px">${x.type}</span>${x.use ? '' : ' ' + chip('사용 안 함')}<span class="mut" style="margin-left:auto;font-size:11.5px">${D.members.filter(m => m.org === x.id && m.status !== '해촉').length}명</span></div>${D.orgs.filter(c => c.parent === x.id).length ? `<div class="ch">${D.orgs.filter(c => c.parent === x.id).sort((a, b) => a.ord - b.ord).map(node).join('')}</div>` : ''}`;
+  const ms = D.members.filter(m => m.org === selId && m.status !== '해촉');
+  return {
+    t: '조직 관리 — 조직도', s: '정해진 단계 없이 조직을 계속 아래로 만들 수 있어요. 조직을 눌러 정보 · 조직원을 봅니다.',
+    a: btn(`${ic('plus')} 조직 추가`, 'oc-new', '', 'pri'),
+    b: `<div class="split" style="grid-template-columns:360px 1fr"><div class="card p tree">${D.orgs.filter(x => !x.parent).map(node).join('')}</div>
+      <div><div class="card p"><h3>${esc(o.name)}<span class="r">${btn('수정', 'oc-edit', `data-id="${o.id}"`, 'sm')}${btn('조직 관리자', 'oc-mgr', `data-id="${o.id}"`, 'sm')}${o.parent ? btn('이동', 'oc-move', `data-id="${o.id}"`, 'sm') + btn(o.use ? '사용 안 함' : '사용', 'oc-use', `data-id="${o.id}"`, 'sm ' + (o.use ? 'dan' : 'out')) : ''}</span></h3>
+        ${kv([['상위 조직', o.parent ? oName(o.parent) : '—'], ['조직 유형', o.type], ['연락처', o.phone], ['표시 순서', o.ord], ['조직 관리자', o.mgr ? mName(o.mgr) : '<span class="mut">미지정</span>'], ['사용', o.use ? chip('사용', 'g') : chip('사용 안 함')]])}</div>
+      <div class="card p mt12"><h3>조직원 ${ms.length}명</h3>${ms.length ? `<table class="tb mini"><thead><tr><th>이름</th><th>역할</th><th>직급</th><th>상태</th></tr></thead><tbody>${ms.map(m => `<tr class="ck" data-a="go" data-to="org-member/${m.id}"><td><b>${m.name}</b></td><td>${m.role}</td><td>${m.rank}</td><td>${ofMemChip(m.status)}</td></tr>`).join('')}</tbody></table>` : '<div class="mut">조직원이 없습니다</div>'}</div></div></div>`
+  };
+}
+function ocHist(org, kind, item, before, after) { D.orgHist.unshift({ at: nowStr(), org, kind, item, before, after, by: ME().name }); }
+Object.assign(ACT, {
+  'oc-sel': el => { UI.tmp.orgSel = el.dataset.id; rerender(); },
+  'oc-new': () => modal({ title: '조직 추가', id: 'ORG-28', size: 'sm', body: `${fi('상위 조직', sel('parent', [['', '선택'], ...scopeOrgs().map(o => [o, oName(o)])]), { req: 1, hint: '기본값 없음 — 직접 고르세요' })}${fi('조직명', inp('name'), { req: 1, hint: '회사 전체에서 유일' })}${fi('조직 유형', inp('type', '', '예: 팀 (자유 입력)'))}${fi('연락처', inp('phone'))}${fi('표시 순서', `<input class="inp" type="number" name="ord" value="${D.orgs.length + 1}">`)}<div class="note g">조직 관리자는 만든 뒤 조직도에서 지정해요.</div>`, foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="oc-save">추가</button>` }),
+  'oc-save': () => { const o = fd(); if (!need(o, { parent: '상위 조직', name: '조직명' })) return; if (D.orgs.some(x => x.name === o.name)) { err('같은 이름의 조직이 있어요'); return; } const id = 'O' + (D.orgs.length + 10); D.orgs.push({ id, name: o.name, parent: o.parent, type: o.type || '팀', phone: o.phone, ord: +o.ord || 99, use: true, mgr: '' }); ocHist(o.name, '추가', '조직', '', o.name); UI.tmp.orgSel = id; save(); closeModal(); rerender(); toast(`${o.name} 조직을 추가했습니다`); },
+  'oc-edit': el => { const o = D.orgs.find(x => x.id === el.dataset.id); modal({ title: '조직 수정', id: 'ORG-27', size: 'sm', body: `${kv([['상위 조직', o.parent ? oName(o.parent) : '—'], ['조직 유형', o.type], ['조직 관리자', o.mgr ? mName(o.mgr) : '미지정']])}<div class="mt12"></div>${fi('조직명', inp('name', o.name), { req: 1 })}${fi('연락처', inp('phone', o.phone))}${fi('표시 순서', `<input class="inp" type="number" name="ord" value="${o.ord}">`)}`, foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="oc-esave" data-id="${o.id}">저장</button>` }); },
+  'oc-esave': el => { const o = D.orgs.find(x => x.id === el.dataset.id), f = fd(); if (!need(f, { name: '조직명' })) return; if (D.orgs.some(x => x !== o && x.name === f.name)) { err('같은 이름의 조직이 있어요'); return; } const ch = []; ['name', 'phone', 'ord'].forEach(k => { if (String(o[k]) !== String(f[k])) { ocHist(o.name, '수정', { name: '조직명', phone: '연락처', ord: '표시 순서' }[k], o[k], f[k]); ch.push({ name: '조직명', phone: '연락처', ord: '표시 순서' }[k]); o[k] = k === 'ord' ? +f[k] : f[k]; } }); save(); closeModal(); rerender(); toast(ch.length ? `저장했습니다 — 바뀐 항목: ${ch.join(', ')}` : '바뀐 내용이 없습니다'); },
+  'oc-mgr': el => { const o = D.orgs.find(x => x.id === el.dataset.id); modal({ title: `조직 관리자 — ${o.name}`, size: 'sm', body: fi('조직 관리자', sel('mgr', [['', '미지정'], ...D.members.filter(m => m.role === '조직 관리자' && m.status === '활동').map(m => [m.id, `${m.name} (${oName(m.org)})`])], o.mgr)), foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="oc-msave" data-id="${o.id}">지정</button>` }); },
+  'oc-msave': el => { const o = D.orgs.find(x => x.id === el.dataset.id), f = fd(); ocHist(o.name, '관리자', '조직 관리자', o.mgr ? mName(o.mgr) : '—', f.mgr ? mName(f.mgr) : '—'); o.mgr = f.mgr; save(); closeModal(); rerender(); toast('조직 관리자를 지정했습니다'); },
+  'oc-move': el => { const o = D.orgs.find(x => x.id === el.dataset.id); const bad = subOrgs(o.id); modal({ title: `조직 이동 — ${o.name}`, size: 'sm', body: `${fi('새 상위 조직', sel('parent', D.orgs.filter(x => !bad.includes(x.id)).map(x => [x.id, x.name]), o.parent), { req: 1 })}${fi('조직 유형', inp('type', o.type))}`, foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="oc-mvok" data-id="${o.id}">이동</button>` }); },
+  'oc-mvok': el => { const o = D.orgs.find(x => x.id === el.dataset.id), f = fd(); ocHist(o.name, '이동', '상위 조직', oName(o.parent), oName(f.parent)); o.parent = f.parent; o.type = f.type || o.type; save(); closeModal(); rerender(); toast('조직을 옮겼습니다'); },
+  'oc-use': el => { const o = D.orgs.find(x => x.id === el.dataset.id); confirmBox({ title: o.use ? '사용 안 함' : '사용', msg: o.use ? `${o.name}을(를) 사용 안 함으로 바꿉니다. 새 구매 · 배정 · 등록 선택지에서 빠져요.` : `${o.name}을(를) 다시 사용합니다.`, ok: '바꾸기', danger: o.use, onOk: () => { o.use = !o.use; ocHist(o.name, '수정', '사용', o.use ? '사용 안 함' : '사용', o.use ? '사용' : '사용 안 함'); save(); rerender(); } }); }
+});
+function orgOrgHist() {
+  return {
+    t: '조직 관리 — 조직 이력', s: '조직 추가 · 수정 · 이동 · 조직 관리자 지정 이력입니다 (조회만).',
+    b: LIST('org-oh', { rows: D.orgHist.map((h, i) => ({ ...h, id: 'h' + i })), date: { f: 'at', def: 'all' }, search: { ph: '조직명 · 항목 · 처리자', keys: ['org', 'item', 'by'] }, defSort: { k: 'at', d: -1 }, filters: [{ k: 'kind', l: '구분', opts: ['추가', '수정', '이동', '관리자'] }], cols: [{ k: 'at', l: '일시', r: r => `<span class="mut">${r.at}</span>` }, { k: 'org', l: '조직', r: r => `<b>${esc(r.org)}</b>` }, { k: 'kind', l: '구분', r: r => chip(r.kind, 'ln') }, { k: 'item', l: '항목' }, { k: 'ch', l: '이전 → 이후', sort: false, r: r => `${esc(r.before || '—')} → <b>${esc(r.after || '—')}</b>` }, { k: 'by', l: '처리자' }] })
+  };
+}
+
+/* ---------- X-AUDIT 감사 조회 ---------- */
+function orgAudit() {
+  const t = tabOf('aud', 'acct'); let b = '';
+  if (t === 'acct') b = LIST('aud-acct', { rows: D.members.flatMap(m => m.hist.map((h, i) => ({ ...h, id: m.id + i, who: m.name, org: m.org }))), date: { f: 'at', def: '1m' }, filters: [{ k: 'src', l: '출처', opts: ['계정', '위임'] }, { k: 'org', l: '소속 조직', opts: scopeOrgs().map(o => [o, oName(o)]) }], search: { ph: '대상 · 항목 · 처리자', keys: ['who', 'item', 'by'] }, defSort: { k: 'at', d: -1 }, cols: [{ k: 'at', l: '일시', r: r => `<span class="mut">${r.at}</span>` }, { k: 'who', l: '대상' }, { k: 'src', l: '출처' }, { k: 'kind', l: '구분' }, { k: 'item', l: '항목' }, { k: 'ch', l: '이전 → 이후', sort: false, r: r => `${esc(r.before || '—')} → ${esc(r.after || '—')}` }, { k: 'reason', l: '사유' }, { k: 'by', l: '처리자' }] });
+  if (t === 'deny') b = `<table class="tb"><thead><tr><th>일시</th><th>계정</th><th>기능</th><th>거부 사유</th></tr></thead><tbody>${D.denied.map(x => `<tr><td class="mut">${x.at}</td><td>${x.who}</td><td>${x.func}</td><td>${x.reason}</td></tr>`).join('')}</tbody></table>`;
+  if (t === 'perm') b = `<table class="tb"><thead><tr><th>수정일</th><th>역할</th><th>세트</th><th>기능</th></tr></thead><tbody>${D.permSets.map(p => `<tr><td class="mut">${p.at}</td><td>${p.role}</td><td><b>${p.name}</b></td><td>${p.funcs.join(', ')}</td></tr>`).join('')}</tbody></table>`;
+  if (t === 'org') b = orgOrgHist().b;
+  return { t: '감사 조회 *', s: '계정 · 위임 이력, 권한 거부 기록, 권한 세트 이력, 조직 이력을 조회합니다 (조회만).', b: `<div class="card p">${TABS('aud', [['acct', '계정 · 위임 이력'], ['deny', '권한 거부 기록'], ['perm', '권한 세트 이력'], ['org', '조직 이력']], 'acct')}${b}</div>` };
+}
+
+/* ---------- X-PERMISSION-SETS 권한 세트 ---------- */
+const ALL_FUNCS = { '설계사': ['DB 구매', 'DB 관리', '일정', 'AS', '고객 직접 등록'], '조직 관리자': ['DB 구매', 'DB 관리', '배정 · 회수', '조직원 관리', '조직 관리', 'AS 현황', 'DB 이력'] };
+function orgPerms() {
+  const role = UI.tmp.psRole || '설계사'; const rows = D.permSets.filter(p => p.role === role);
+  return {
+    t: '권한 세트 *', s: '역할별 기능 묶음입니다. 기본 세트는 세트를 지정하지 않은 계정에 적용돼요.',
+    a: btn(`${ic('plus')} 세트 추가`, 'ps-edit', 'data-id=""', 'pri'),
+    b: `<div class="seg mb12">${['설계사', '조직 관리자'].map(r => `<button class="${role === r ? 'on' : ''}" data-a="ps-role" data-v="${r}">${r}</button>`).join('')}</div>
+    <div class="tbl-wrap"><table class="tb"><thead><tr><th>세트명</th><th>기본</th><th>기능 수</th><th>사용 계정</th><th>수정일</th><th></th></tr></thead><tbody>
+    ${rows.map(p => `<tr><td><b>${esc(p.name)}</b><div class="mut" style="font-size:11.5px">${p.funcs.join(' · ')}</div></td><td>${p.def ? chip('기본', 't') : ''}</td><td>${p.funcs.length}</td><td>${D.members.filter(m => m.permSet === p.name).length}명</td><td class="mut">${p.at}</td>
+      <td class="r">${btn('수정', 'ps-edit', `data-id="${p.id}"`, 'xs')} ${p.def ? '' : btn('기본으로', 'ps-def', `data-id="${p.id}"`, 'xs out') + ' ' + btn('삭제', 'ps-del', `data-id="${p.id}"`, 'xs dan')}</td></tr>`).join('')}</tbody></table></div>`
+  };
+}
+Object.assign(ACT, {
+  'ps-role': el => { UI.tmp.psRole = el.dataset.v; rerender(); },
+  'ps-edit': el => { const role = UI.tmp.psRole || '설계사'; const p = D.permSets.find(x => x.id === el.dataset.id); modal({ title: p ? '권한 세트 수정' : '권한 세트 추가', size: 'sm', body: `${fi('세트명', inp('name', p ? p.name : ''), { req: 1 })}${fi('기능', `<div class="chips">${ALL_FUNCS[role].map(f => `<span class="tg ${p && p.funcs.includes(f) ? 'on' : ''}" data-a="tg" data-name="funcs" data-v="${f}">${f}</span>`).join('')}</div>`, { req: 1 })}`, foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="ps-save" data-id="${p ? p.id : ''}">저장</button>` }); },
+  'ps-save': el => { const o = fd(); if (!need(o, { name: '세트명', funcs: '기능' })) return; const p = D.permSets.find(x => x.id === el.dataset.id); if (p) { D.members.filter(m => m.permSet === p.name).forEach(m => m.permSet = o.name); Object.assign(p, { name: o.name, funcs: o.funcs, at: todayStr() }); } else D.permSets.push({ id: uid('ps'), role: UI.tmp.psRole || '설계사', name: o.name, def: false, funcs: o.funcs, at: todayStr() }); save(); closeModal(); rerender(); toast('저장했습니다'); },
+  'ps-def': el => { const p = D.permSets.find(x => x.id === el.dataset.id); D.permSets.filter(x => x.role === p.role).forEach(x => x.def = false); p.def = true; save(); rerender(); toast(`${p.name}을(를) 기본 세트로 정했습니다`); },
+  'ps-del': el => { const p = D.permSets.find(x => x.id === el.dataset.id); const n = D.members.filter(m => m.permSet === p.name).length; confirmBox({ title: '세트 삭제', msg: `${p.name}을(를) 삭제합니다.${n ? `\n사용 중인 ${n}명은 기본 세트로 바뀌어요.` : ''}`, danger: true, ok: '삭제', onOk: () => { const def = D.permSets.find(x => x.role === p.role && x.def); D.members.filter(m => m.permSet === p.name).forEach(m => m.permSet = def.name); D.permSets = D.permSets.filter(x => x !== p); save(); rerender(); } }); }
+});
+
+/* ---------- X-CODES 업무 코드 ---------- */
+function orgCodes() {
+  const g = D.codes.find(c => c.id === (UI.tmp.codeSel || 'CONSULT'));
+  return {
+    t: '업무 코드 *', s: '잠금 그룹은 이름 · 순서만, 회사 관리 그룹은 값 추가 · 사용 여부까지 바꿀 수 있어요. 바꾼 이름은 화면에 바로 반영돼요.',
+    b: `<div class="split"><div class="card"><div class="lst">${D.codes.map(c => `<div class="li ${c.id === g.id ? 'on' : ''}" data-a="cc-sel" data-id="${c.id}"><b style="flex:1">${c.name}</b>${chip(c.lock ? '잠금' : '회사 관리', c.lock ? '' : 't')}<span class="mut">${c.vals.length}</span></div>`).join('')}</div></div>
+      <div class="card p"><h3>${g.name} <span class="r">${g.lock ? '' : btn(`${ic('plus')} 값 추가`, 'cc-edit', 'data-i="-1"', 'sm pri')}</span></h3>
+      <table class="tb mini"><thead><tr><th>순서</th><th>코드</th><th>코드명</th><th>사용</th><th></th></tr></thead><tbody>${g.vals.slice().sort((a, b) => a.ord - b.ord).map(v => `<tr><td>${v.ord}</td><td class="mut">${v.code}</td><td><b>${esc(v.name)}</b>${v.mine ? ' ' + chip('회사 추가', 'ln') : ''}</td><td>${v.use ? chip('사용', 'g') : chip('사용 안 함')}</td><td class="r">${btn('수정', 'cc-edit', `data-i="${g.vals.indexOf(v)}"`, 'xs')}</td></tr>`).join('')}</tbody></table></div></div>`
+  };
+}
+Object.assign(ACT, {
+  'cc-sel': el => { UI.tmp.codeSel = el.dataset.id; rerender(); },
+  'cc-edit': el => { const g = D.codes.find(c => c.id === (UI.tmp.codeSel || 'CONSULT')); const i = +el.dataset.i; const v = g.vals[i]; modal({ title: v ? '코드 수정' : '값 추가', id: 'ORG-X-CODES', size: 'sm', body: `${fi('코드 값', v ? `<input class="inp" value="${v.code}" readonly>` : inp('code', '', '대문자 · 숫자'), { req: !v })}${fi('코드명', inp('name', v ? v.name : ''), { req: 1 })}${fi('순서', `<input class="inp" type="number" name="ord" value="${v ? v.ord : g.vals.length + 1}">`)}${!g.lock && (!v || v.mine) ? fi('사용', sel('use', [['1', '사용'], ['0', '사용 안 함']], v && !v.use ? '0' : '1')) : ''}`, foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="cc-save" data-i="${i}">저장</button>` }); },
+  'cc-save': el => { const g = D.codes.find(c => c.id === (UI.tmp.codeSel || 'CONSULT')); const i = +el.dataset.i, o = fd(); if (!need(o, i < 0 ? { code: '코드 값', name: '코드명' } : { name: '코드명' })) return; if (i < 0) { if (g.vals.some(v => v.code === o.code)) { err('이미 있는 코드예요'); return; } g.vals.push({ code: o.code.toUpperCase(), name: o.name, ord: +o.ord, use: o.use !== '0', mine: true }); } else { const v = g.vals[i]; if (g.id === 'CONSULT') { const old = v.name; D.dbs.forEach(d => { if (d.status === old) d.status = o.name; }); const k = OF_STATUS.indexOf(old); if (k >= 0) { OF_STATUS[k] = o.name; OF_STC[o.name] = OF_STC[old]; } } v.name = o.name; v.ord = +o.ord; if ('use' in o) v.use = o.use !== '0'; } save(); closeModal(); rerender(); toast('저장했습니다 — 화면에 바로 반영돼요'); }
+});
+
+/* ---------- X-COMPANY 회사 정보 ---------- */
+function orgCompany() {
+  const c = D.company;
+  return {
+    t: '회사 정보 *', s: '회사 관리자 = 최상위 조직의 조직 관리자 · 추가 지정된 사람. 지정 · 교체는 조직 전산관리자가 해요.',
+    b: INFO('company', { title: '회사 정보', fields: [{ k: 'name', l: '회사명', v: c.name, edit: false }, { k: 'biz', l: '사업자등록번호', v: c.biz, show: fmtBiz, edit: false }, { k: 'reg', l: '대리점 등록번호', v: c.reg, edit: false }, { k: 'phone', l: '대표 연락처', v: c.phone, req: 1 }, { k: 'addr', l: '주소', v: c.addr, full: 1, req: 1 }], onSave: o => Object.assign(c, o) }) +
+      `<div class="card p mt12"><h3>회사 관리자</h3>${c.admins.map(id => `<div class="row">${ic('user')} <b>${mName(id)}</b> <span class="mut">${oName(mem(id).org)} · ${mem(id).pos}</span></div>`).join('')}</div>`
+  };
+}
+
+/* ---------- X-CONTRACTS 공급업체 계약 · X-CONTRACT-FORM ---------- */
+function orgContracts() {
+  return {
+    t: '공급업체 계약 *', s: '공급업체와 계약을 맺으면 그 업체의 판매 중 상품을 모두 구매할 수 있어요. 업체가 동의하면 계약이 성립합니다.',
+    a: btn(`${ic('plus')} 계약 신청`, 'kc-new', '', 'pri'),
+    b: LIST('org-kc', {
+      rows: D.contracts, cards: [{ k: 'all', l: '전체' }, ...['계약 중', '동의 대기', '신청 중', '해지 신청', '해지', '거절'].map(s => ({ k: s, l: s, fn: r => r.st === s }))],
+      search: { ph: '업체명 · 사업자등록번호 · 계약번호', keys: ['sup', 'biz', 'no'] },
+      cols: [{ k: 'sup', l: '공급업체', r: r => `<b>${r.sup}</b>` }, { k: 'biz', l: '사업자등록번호', r: r => fmtBiz(r.biz) }, { k: 'no', l: '계약번호', r: r => r.no || '—' }, { k: 'st', l: '상태', r: r => spCtChip2(r.st) },
+      { k: 'start', l: '계약 기간', r: r => r.start ? `${r.start} ~ ${r.end || '해지할 때까지'}` : '—' }, { k: 'prods', l: '판매 상품', sort: false, r: r => D.products.filter(p => p.sup === r.sup).length + '개' },
+      { k: 'a', l: '처리', sort: false, r: r => `<div class="row">${r.st === '동의 대기' ? btn('동의', 'kc-agree', `data-id="${r.id}"`, 'xs pri') + btn('거절', 'kc-rej', `data-id="${r.id}"`, 'xs dan') : ''}${r.st === '신청 중' ? btn('신청 취소', 'kc-cancel', `data-id="${r.id}"`, 'xs') : ''}${r.st === '계약 중' ? btn('해지 신청', 'kc-term', `data-id="${r.id}"`, 'xs dan') : ''}${['계약 전', '거절', '해지', '취소'].includes(r.st) ? btn('새 계약 신청', 'kc-new', `data-id="${r.id}"`, 'xs out') : ''}</div>` }]
+    })
+  };
+}
+function kcHist(k, what) { k.hist.unshift({ at: nowStr(), what, by: ME().name }); }
+Object.assign(ACT, {
+  'kc-new': el => { const ok = k => ['계약 전', '거절', '해지', '취소'].includes(k.st); modal({ title: '계약 신청', id: 'ORG-X-CONTRACT-FORM', body: `${fi('공급업체', `<select class="inp" name="k"><option value="">업체명 · 사업자등록번호로 찾기</option>${D.contracts.map(k => `<option value="${k.id}" ${el.dataset.id === k.id ? 'selected' : ''} ${ok(k) ? '' : 'disabled'}>${k.sup} (${fmtBiz(k.biz)}) — ${ok(k) ? '신청 가능' : k.st}</option>`).join('')}</select>`, { req: 1 })}<div class="grid2">${fi('계약 시작일', `<input class="inp" type="date" name="start" value="${ymd(addD(TODAY, 1)).replace(/\./g, '-')}">`, { req: 1 })}${fi('계약 종료일', `<input class="inp" type="date" name="end">`, { hint: '비우면 해지할 때까지' })}</div>${fi('메모 (업체에 보임)', `<textarea class="inp" name="memo" maxlength="500"></textarea>`)}`, foot: `<button class="btn" data-a="m-close">취소</button><button class="btn pri" data-a="kc-ok">신청</button>` }); },
+  'kc-ok': () => { const o = fd(); if (!need(o, { k: '공급업체', start: '계약 시작일' })) return; const k = D.contracts.find(x => x.id === o.k); Object.assign(k, { st: '신청 중', dir: '보냄', start: o.start.replace(/-/g, '.'), end: o.end ? o.end.replace(/-/g, '.') : '', memo: o.memo, no: k.no || 'CT-' + (2800 + D.contracts.indexOf(k)) }); kcHist(k, '계약 신청'); save(); closeModal(); rerender(); toast(`${k.sup}에 계약을 신청했습니다 — 업체가 동의하면 성립해요`); },
+  'kc-agree': el => { const k = D.contracts.find(x => x.id === el.dataset.id); confirmBox({ title: '계약 동의', msg: `${k.sup}의 계약 신청에 동의합니다. 바로 계약이 성립하고 그 업체 상품을 살 수 있어요.`, ok: '동의', onOk: () => { k.st = '계약 중'; kcHist(k, '계약 성립 (동의)'); save(); rerender(); toast('계약이 성립했습니다', { next: { l: 'DB 구매', to: 'org-products' } }); } }); },
+  'kc-rej': el => { const k = D.contracts.find(x => x.id === el.dataset.id); confirmBox({ title: '계약 거절', msg: `${k.sup}의 계약 신청을 거절합니다.`, danger: true, ok: '거절', onOk: () => { k.st = '거절'; kcHist(k, '거절'); save(); rerender(); } }); },
+  'kc-cancel': el => { const k = D.contracts.find(x => x.id === el.dataset.id); k.st = '취소'; kcHist(k, '신청 취소'); save(); rerender(); toast('신청을 취소했습니다'); },
+  'kc-term': el => { const k = D.contracts.find(x => x.id === el.dataset.id); confirmBox({ title: '해지 신청', msg: `${k.sup}과의 계약 해지를 신청합니다. 업체가 동의하면 확정돼요.`, danger: true, ok: '해지 신청', reason: { label: '해지 사유', required: true, opts: ['거래 종료', '단가 · 조건 불일치', '공급 중단', '기타'] }, onOk: r => { k.st = '해지 신청'; kcHist(k, '해지 신청 — ' + r); save(); rerender(); toast('해지를 신청했습니다'); } }); }
+});
+
+/* =========================================================
+   GA 회사 Portal (조직 관리자 1·2 + 설계사) — 메뉴 · 라우트 · 시작 (of_app.js)
+   ========================================================= */
+ACT['role-sw'] = () => { SES.role = isOrg() ? 'fp' : 'org'; UI.ls = {}; UI.tmp = {}; save(); toast(`${isOrg() ? '조직 관리자' : '설계사'} 화면으로 바꿨습니다 (데모)`); go(isOrg() ? 'org-me' : 'fp-me'); };
+const orgOnly = fn => (...a) => isOrg() ? fn(...a) : { t: '조직 관리자 화면', b: `<div class="card p">조직 관리자 역할에서 볼 수 있어요. ${btn('조직 관리자로 바꾸기', 'role-sw', '', 'sm pri')}</div>` };
+const fpOnly = fn => (...a) => !isOrg() ? fn(...a) : { t: '설계사 화면', b: `<div class="card p">설계사 역할에서 볼 수 있어요. ${btn('설계사로 바꾸기', 'role-sw', '', 'sm pri')}</div>` };
+
+boot({
+  key: 'orgfp', ver: 3, title: 'DBGA · 한빛GA 조직 관리자 · 설계사', defRole: 'fp',
+  seed: ofSeed,
+  me: () => { const m = ME(); return { name: m.name, role: isOrg() ? `조직 관리자 · ${oName(m.org)}` : `설계사 · ${oName(m.org)}` }; },
+  home: () => isOrg() ? 'org-me' : 'fp-me', afterLogin: () => isOrg() ? 'org-me' : 'fp-me',
+  portalName: () => isOrg() ? '조직 관리 Portal' : '설계사 Portal',
+  headerExtra: () => `<span class="pill co">${ic('bld')} 한빛GA</span>`,
+  headerRight: () => btn(`${ic('refresh')} ${isOrg() ? '설계사' : '조직 관리자'} 화면으로 (데모)`, 'role-sw', '', 'sm'),
+  notis: () => D.notis[isOrg() ? 'org' : 'fp'],
+  loginView: () => LOGIN({ title: '한빛GA 로그인', desc: '설계사 · 조직 관리자 · 조직 전산관리자가 함께 쓰는 GA 회사 로그인입니다. 로그인하면 역할에 맞는 Portal로 이동해요.', idPh: '사번 (예: HB2401)', phone: maskPhone(ME().phone), autoSend: false, contact: '조직 전산관리자', roles: [['fp', '설계사'], ['org', '조직 관리자 (1 · 2)']] }),
+  menus: () => isOrg() ? [
+    { label: 'DB 구매', ic: 'cart', items: [{ r: 'org-products', label: '상품 목록', alias: ['org-product', 'org-buy', 'org-bulk'] }, { r: 'org-orders', label: '구매 · 공급 현황' }] },
+    { label: 'DB 관리', ic: 'db', items: [{ r: 'org-db-un', label: '미배정' }, { r: 'org-db-as', label: '배정됨' }, { r: 'org-db-all', label: '전체' }, { r: 'org-dbhist', label: 'DB 이력' }] },
+    { label: '내 일정', ic: 'cal', items: [{ r: 'org-schedule', label: '일정 (주 · 월)' }] },
+    { label: 'AS 현황', ic: 'shield', items: [{ r: 'org-as', label: 'AS 현황' }] },
+    { label: '조직원 관리', ic: 'users', items: [{ r: 'org-members', label: '조직원 목록', alias: ['org-member', 'org-member-edit'] }, { r: 'org-mgr-new', label: '조직 관리자 등록', star: 1 }] },
+    { label: '조직 관리', ic: 'org', items: [{ r: 'org-chart', label: '조직도' }, { r: 'org-orghist', label: '조직 이력' }, { r: 'org-audit', label: '감사 조회', star: 1 }, { r: 'org-perms', label: '권한 세트', star: 1 }, { r: 'org-codes', label: '업무 코드', star: 1 }, { r: 'org-company', label: '회사 정보', star: 1 }] },
+    { label: '공급업체 계약', ic: 'file', items: [{ r: 'org-contracts', label: '공급업체 계약', star: 1 }] },
+    { label: '내 정보', ic: 'user', items: [{ r: 'org-me', label: '내 정보', alias: ['org-me-edit'] }, { r: 'org-pw', label: '비밀번호 변경' }] }
+  ] : [
+    { label: 'DB 구매', ic: 'cart', items: [{ r: 'fp-products', label: '상품 목록', alias: ['fp-product'] }, { r: 'fp-orders', label: '내 구매 · 공급 현황' }] },
+    { label: 'DB 관리', ic: 'db', items: [{ r: 'fp-db', label: 'DB 목록' }] },
+    { label: '일정', ic: 'cal', items: [{ r: 'fp-schedule', label: '일정 (주 · 월)' }] },
+    { label: 'AS', ic: 'shield', items: [{ r: 'fp-as', label: 'AS 목록' }] },
+    { label: '기본설정', ic: 'gear', items: [{ r: 'fp-me', label: '내 정보', alias: ['fp-me-edit'] }, { r: 'fp-pw', label: '비밀번호 재설정' }] }
+  ],
+  userMenu: () => [{ l: '내 정보', to: PR() + 'me', ic: 'user' }, { l: isOrg() ? '비밀번호 변경' : '비밀번호 재설정', to: PR() + 'pw', ic: 'key' }, { l: `${isOrg() ? '설계사' : '조직 관리자'} 화면으로 (데모)`, a: 'role-sw', ic: 'refresh' }],
+  routes: {
+    'fp-products': fpOnly(ofProducts), 'fp-product': fpOnly(ofProduct), 'fp-orders': fpOnly(ofOrders), 'fp-db': fpOnly(fpDb), 'fp-schedule': fpOnly(ofSchedule), 'fp-as': fpOnly(fpAs),
+    'fp-me': fpOnly(ofMe), 'fp-me-edit': fpOnly(ofMeEdit), 'fp-pw': fpOnly(() => Object.assign(pwPage('fp-me'), { menu: 'fp-pw' })),
+    'org-products': orgOnly(ofProducts), 'org-product': orgOnly(ofProduct), 'org-buy': orgOnly(ofOrgBuy), 'org-bulk': orgOnly(ofOrgBulk), 'org-orders': orgOnly(ofOrders),
+    'org-db-un': orgOnly(() => orgDb('un')), 'org-db-as': orgOnly(() => orgDb('as')), 'org-db-all': orgOnly(() => orgDb('all')), 'org-dbhist': orgOnly(orgDbHist),
+    'org-schedule': orgOnly(ofSchedule), 'org-as': orgOnly(orgAs), 'org-members': orgOnly(orgMembers), 'org-member': orgOnly(orgMember), 'org-member-edit': orgOnly(orgMemberEdit), 'org-mgr-new': orgOnly(orgMgrNew),
+    'org-chart': orgOnly(orgChart), 'org-orghist': orgOnly(orgOrgHist), 'org-audit': orgOnly(orgAudit), 'org-perms': orgOnly(orgPerms), 'org-codes': orgOnly(orgCodes), 'org-company': orgOnly(orgCompany), 'org-contracts': orgOnly(orgContracts),
+    'org-me': orgOnly(ofMe), 'org-me-edit': orgOnly(ofMeEdit), 'org-pw': orgOnly(() => Object.assign(pwPage('org-me'), { menu: 'org-pw' }))
+  }
+});
+
+</script></body></html>
